@@ -8,7 +8,7 @@ import {
   TrendingUp,
   Sparkles,
   CheckCircle2,
-  Briefcase,
+  ShieldCheck,
 } from 'lucide-react';
 import { INSTRUMENTS } from '../data/marketEngine';
 import { COURSE_TRACKS } from '../data/curriculum';
@@ -164,7 +164,7 @@ export default function HomeHub({
         </div>
       </section>
 
-      {/* Bottom 2-col Action & Business Quick Cards */}
+      {/* Bottom 2-col Training Path & Trading Rules */}
       <section className="home-bottom-grid">
         <div className="panel-box">
           <div className="panel-box-head">
@@ -196,17 +196,16 @@ export default function HomeHub({
           </div>
         </div>
 
-        <div className="panel-box biz-teaser">
+        <div className="panel-box">
           <div className="panel-box-head">
-            <h3><Briefcase size={16} /> 創業者商業建議書 &amp; 上架藍圖</h3>
-            <span className="tag-pill tag-orange">創辦人專區</span>
+            <h3><ShieldCheck size={16} /> 日內交易員鐵律</h3>
+            <span className="tag-pill tag-orange">每日開市前讀一次</span>
           </div>
-          <p className="muted-text" style={{ marginBottom: 12, lineHeight: 1.65 }}>
-            完整 SWOT、2026 競品定價對比（TradeZella / FX Replay / TradingView）、四層高毛利盈利引擎（SaaS + Prop Firm 15–30% 聯營 + KOL 市集 + B2B）以及 Web → App Store 上架路徑均已整合於「我的策略 → 商業藍圖」分頁中。
-          </p>
-          <button className="btn-outline-orange" onClick={() => onNavigate('strategies', 'business')}>
-            查看完整商業與上架藍圖 <ArrowRight size={15} />
-          </button>
+          <div className="checklist-steps">
+            <div className="check-item"><CheckCircle2 size={17} className="c-up" /><div><strong>單筆風險 ≤ 帳戶 1%</strong><div className="muted-text">MES 每點 $5：10 點止損 = $50，先計好張數再落單</div></div></div>
+            <div className="check-item"><CheckCircle2 size={17} className="c-up" /><div><strong>每日最多虧 3R 即收工</strong><div className="muted-text">連輸 3 筆停手，避免報復式交易（Revenge Trade）</div></div></div>
+            <div className="check-item"><CheckCircle2 size={17} className="c-up" /><div><strong>只做劇本內嘅 Setup</strong><div className="muted-text">落單前必須講得出入場理由（H2 / FVG / Silver Bullet…），否則唔做</div></div></div>
+          </div>
         </div>
       </section>
     </div>

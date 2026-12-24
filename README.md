@@ -20,11 +20,10 @@
 4. **我的策略（My Strategies & AI Validation）**
    - **我的策略庫（Playbook）**：內建 4 套權威劇本 ＋ 自訂新增策略，即時歸因統計勝率、平均 R 與淨盈虧
    - **AI 數據驗證**：Recharts 累積淨值曲線、按進場/出場理由勝率驗證圖表與「戒除情緒漏水點」AI 試算
-   - **完整交易日誌**與 CSV 匯出 ＋ **創辦人商業與上架藍圖**
+   - **完整交易日誌**與 CSV 匯出
 
-## 附帶商業與教學文件
+## 附帶教學文件
 
-- [docs/business_proposal_hk.md](docs/business_proposal_hk.md) — 完整商業建議書（SWOT、2026 競品定價分析、四層盈利模式、香港 SFC 與 CME 數據合規、App Store 上架路線圖）
 - [docs/curriculum_and_filming_guide.md](docs/curriculum_and_filming_guide.md) — Al Brooks × ICT 雙流派教學總綱與 9 集 YouTube 拍片藍圖
 
 ## 本地開發與部署

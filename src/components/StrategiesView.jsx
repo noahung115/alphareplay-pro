@@ -3,7 +3,6 @@ import {
   Target,
   BarChart3,
   ClipboardList,
-  Briefcase,
   Plus,
   Play,
   Download,
@@ -44,7 +43,7 @@ export default function StrategiesView({
   onPracticePlaybook,
   onToast,
 }) {
-  const [subTab, setSubTab] = useState(initialSubTab || 'playbooks'); // 'playbooks' | 'analytics' | 'log' | 'business'
+  const [subTab, setSubTab] = useState(['playbooks','analytics','log'].includes(initialSubTab) ? initialSubTab : 'playbooks'); // 'playbooks' | 'analytics' | 'log'
   const [showCreatePB, setShowCreatePB] = useState(false);
   const [logFilter, setLogFilter] = useState('all');
   const [pbFilter, setPbFilter] = useState('all');
@@ -64,7 +63,7 @@ export default function StrategiesView({
   });
 
   if (initialSubTab && initialSubTab !== subTab) {
-    setSubTab(initialSubTab);
+    if (['playbooks', 'analytics', 'log'].includes(initialSubTab)) setSubTab(initialSubTab);
     onConsumeSubTab?.();
   }
 
@@ -179,7 +178,7 @@ export default function StrategiesView({
       <div className="page-header-row">
         <div>
           <h1>我的策略 · Playbook 與 AI 驗證中心</h1>
-          <p className="muted-text">管理個人交易劇本、量化驗證進出場理由期望值，並審視產品商業與上架路線。</p>
+          <p className="muted-text">管理個人交易劇本、量化驗證進出場理由期望值，並匯出完整交易日誌。</p>
         </div>
 
         <div className="subtab-bar">
@@ -191,9 +190,6 @@ export default function StrategiesView({
           </button>
           <button className={`subtab-btn ${subTab === 'log' ? 'active' : ''}`} onClick={() => setSubTab('log')}>
             <ClipboardList size={15} /> 完整交易日誌 ({trades.length})
-          </button>
-          <button className={`subtab-btn ${subTab === 'business' ? 'active' : ''}`} onClick={() => setSubTab('business')}>
-            <Briefcase size={15} /> 商業與上架藍圖
           </button>
         </div>
       </div>
@@ -599,48 +595,6 @@ export default function StrategiesView({
                 )}
               </tbody>
             </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: BUSINESS & LAUNCH PLAYBOOK */}
-      {subTab === 'business' && (
-        <div className="biz-stack">
-          <div className="biz-3col">
-            <div className="panel-box">
-              <span className="tag-pill">核心獨特性</span>
-              <h3 style={{ margin: '8px 0 6px' }}>華語首個「富途盤口 × 學練AI驗證」閉環</h3>
-              <p className="muted-text">把免費 Al Brooks / ICT 影片課程、富途牛牛式 LV2 五檔盲測模擬盤與 AI 策略 Playbook 歸因三合一，徹底打通華語新手最大斷層。</p>
-            </div>
-            <div className="panel-box">
-              <span className="tag-pill tag-orange">四層盈利引擎</span>
-              <h3 style={{ margin: '8px 0 6px' }}>SaaS ＋ Prop Firm 聯營 ＋ 市集 ＋ B2B</h3>
-              <p className="muted-text">1. Pro 訂閱（$24/月、年付 $199）<br />2. Topstep / Apex 考試券聯營（15–30% 高佣金）<br />3. KOL 策略劇本市集抽成 25%<br />4. 港台財經學院白牌 B2B 授權</p>
-            </div>
-            <div className="panel-box">
-              <span className="tag-pill tag-good">合規與數據避坑</span>
-              <h3 style={{ margin: '8px 0 6px' }}>教育模擬定位 ＋ 分階段接入 CME</h3>
-              <p className="muted-text">絕不提供即時買賣帶單訊號以避開香港 SFC 第 4/5 類牌照紅線；MVP 先以合成劇本＋用戶自匯 CSV 上線，有現金流再接 Databento 商用延遲/歷史數據。</p>
-            </div>
-          </div>
-
-          <div className="panel-box">
-            <div className="panel-box-head">
-              <h3>2026 主流競品定價與市場缺口對比</h3>
-            </div>
-            <div className="table-scroll">
-              <table className="futu-table">
-                <thead>
-                  <tr><th>平台</th><th>定價參考 (USD)</th><th>強項</th><th>痛點 / 我們的突破口</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><strong>TradeZella</strong></td><td className="mono">$35–$59 / 月</td><td>AI 復盤與券商同步</td><td>全英文、無免費版、缺乏系統性 Al Brooks/ICT 課程</td></tr>
-                  <tr><td><strong>FX Replay</strong></td><td className="mono">$0 / $180–$350 年</td><td>隱藏 K 線回放、Prop 模擬</td><td>偏純工具，無富途盤口感、缺乏華語教學與情緒診斷</td></tr>
-                  <tr><td><strong>TradingView</strong></td><td className="mono">付費版含 Replay</td><td>全球最強圖表與指標生態</td><td>Bar Replay 不記錄勝率/期望值、無策略驗證矩陣</td></tr>
-                  <tr><td><strong>AlphaReplay Pro</strong></td><td className="mono c-orange">免費 + $24 / 月</td><td><strong>富途盤口＋免費課程＋AI 策略閉環</strong></td><td>下一步：接 GitHub + Vercel + Supabase + Stripe + Capacitor 上架雙商店</td></tr>
-                </tbody>
-              </table>
-            </div>
           </div>
         </div>
       )}
