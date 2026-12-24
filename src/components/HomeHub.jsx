@@ -225,33 +225,70 @@ export default function HomeHub({
         </button>
       </section>
 
-      {/* Clean Market Watchlist Strip */}
+      {/* Clean Market Watchlist Strip with Green/Red Price + Mini Sparkline */}
       <section className="home-section">
         <div className="section-head">
           <div>
             <h3><TrendingUp size={16} /> 熱門日內交易品種（點擊直達模擬盤）</h3>
-            <span className="muted-text">預設真實合約乘數、保證金與 Tick 跳動規則</span>
+            <span className="muted-text">預設真實合約乘數、保證金與 Tick 跳動規則（升綠跌紅，支援頂部切換港股紅升綠跌）</span>
           </div>
         </div>
-        <div className="watchlist-grid">
-          {INSTRUMENTS.map((inst) => (
-            <button key={inst.symbol} className="watch-card" onClick={() => onQuickTrade(inst.symbol)}>
-              <div className="watch-top">
-                <div>
-                  <strong className="watch-sym">{inst.symbol}</strong>
-                  <span className="watch-exch">{inst.exchange}</span>
+        <div className="watchlist-grid watchlist-spark-grid">
+          {INSTRUMENTS.map((inst) => {
+            const isUp = inst.dayChangePct >= 0;
+            const pts = inst.sparkline || [inst.basePrice, inst.basePrice];
+            const minV = Math.min(...pts);
+            const maxV = Math.max(...pts);
+            const span = Math.max(0.0001, maxV - minV);
+            const w = 86;
+            const h = 34;
+            const padY = 4;
+            const coords = pts.map((v, idx) => {
+              const x = (idx / Math.max(1, pts.length - 1)) * w;
+              const y = padY + ((maxV - v) / span) * (h - padY * 2);
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            });
+            const openY = padY + ((maxV - pts[0]) / span) * (h - padY * 2);
+            const linePath = `M ${coords.join(' L ')}`;
+            const areaPath = `${linePath} L ${w},${h} L 0,${h} Z`;
+            const gradId = `spark-${inst.symbol}`;
+            const toneClass = isUp ? 'c-up' : 'c-down';
+
+            return (
+              <button key={inst.symbol} className="watch-card watch-card-pro" onClick={() => onQuickTrade(inst.symbol)}>
+                <div className="watch-left">
+                  <div className="watch-top-inline">
+                    <strong className="watch-sym">{inst.symbol}</strong>
+                    <span className="watch-exch">{inst.exchange}</span>
+                  </div>
+                  <div className="watch-name">{inst.name}</div>
+                  <div className="watch-price-row mono">
+                    <span className={`watch-price ${toneClass}`}>{inst.basePrice.toFixed(inst.decimals)}</span>
+                    <span className={`watch-chg-pill ${isUp ? 'is-up' : 'is-down'}`}>
+                      {isUp ? '+' : ''}{inst.dayChangePct.toFixed(2)}%
+                    </span>
+                  </div>
                 </div>
-                <span className="watch-chg mono c-up">+{inst.dayChangePct.toFixed(2)}%</span>
-              </div>
-              <div className="watch-name">{inst.name}</div>
-              <div className="watch-bottom mono">
-                <span className="watch-price">{inst.basePrice.toFixed(inst.decimals)}</span>
-                <span className="watch-spec">
-                  {inst.type === 'futures' ? `$${inst.pointValue}/pt · ${inst.tickSize}t` : `$${inst.pointValue}/股`}
-                </span>
-              </div>
-            </button>
-          ))}
+
+                <div className="watch-right-spark">
+                  <svg className={`watch-spark-svg ${isUp ? 'is-up' : 'is-down'}`} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
+                        <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
+                    <line x1="0" y1={openY} x2={w} y2={openY} stroke="currentColor" strokeOpacity="0.32" strokeWidth="1" strokeDasharray="2 2" />
+                    <path d={areaPath} fill={`url(#${gradId})`} />
+                    <path d={linePath} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <span className="watch-spec mono">
+                    {inst.type === 'futures' ? `$${inst.pointValue}/pt · ${inst.tickSize}t` : `$${inst.pointValue}/股`}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </section>
     </motion.div>

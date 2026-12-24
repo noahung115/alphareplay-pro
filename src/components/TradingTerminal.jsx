@@ -600,6 +600,15 @@ export default function TradingTerminal({
     const safeSL = Math.max(instrument.tickSize, parseFloat(slPts) || instrument.defaultSLPoints);
     const safeTP = Math.max(instrument.tickSize, parseFloat(tpPts) || instrument.defaultTPPoints);
 
+    // Prop Firm Contract Scaling Limit (e.g., Topstep 50K max 5 contracts)
+    if (propFirmMode && instrument.type === 'futures' && safeQty > activePropPreset.maxContracts) {
+      onToast(
+        `${activePropPreset.name} 單次最高合約上限為 ${activePropPreset.maxContracts} 口（當前輸入 ${safeQty} 口），防情緒重倉！`,
+        'error'
+      );
+      return;
+    }
+
     // Real Margin / Buying Power Enforcement
     const requiredMargin = safeQty * instrument.marginPerUnit;
     const usableEquity = Math.max(0, accountEquity + sessionMetrics.netPnl);
@@ -682,6 +691,54 @@ export default function TradingTerminal({
     finalizeCloseTrade(pos, 'manual', lastBar.close, lastBar, visibleEnd - 1, false);
   };
   handleFlattenRef.current = handleFlatten;
+
+  // TradingView / TopstepX One-Click Reverse Position (平倉並立即反手開倉)
+  const handleReversePosition = () => {
+    if (!position || !lastBar || dailyLocked || sessionEnded) return;
+    const oldPos = position;
+    const nextSide = oldPos.side === 'long' ? 'short' : 'long';
+    const nextDir = nextSide === 'long' ? 1 : -1;
+    const safeSL = Math.max(instrument.tickSize, parseFloat(slPts) || instrument.defaultSLPoints);
+    const safeTP = Math.max(instrument.tickSize, parseFloat(tpPts) || instrument.defaultTPPoints);
+    const entry = realisticFill
+      ? nextSide === 'long'
+        ? bookData.bestAsk || roundToTick(lastBar.close + instrument.tickSize, instrument.tickSize)
+        : bookData.bestBid || lastBar.close
+      : lastBar.close;
+
+    finalizeCloseTrade(oldPos, 'manual', lastBar.close, lastBar, visibleEnd - 1, true);
+    setPosition({
+      side: nextSide,
+      qty: oldPos.qty,
+      initialQty: oldPos.qty,
+      entryPrice: entry,
+      entryBarIdx: visibleEnd - 1,
+      entryTime: lastBar.timeLabel,
+      sl: roundToTick(entry - nextDir * safeSL, instrument.tickSize),
+      tp: roundToTick(entry + nextDir * safeTP, instrument.tickSize),
+      initialRiskPts: safeSL,
+      playbookId: selectedPlaybookId,
+      context: captureContext(lastBar, analysis),
+      realizedPartialGross: 0,
+      realizedPartialFee: 0,
+      realizedPartialNet: 0,
+      realizedPartialQty: 0,
+    });
+    onToast(`一鍵反手完成！已轉為${nextSide === 'long' ? '做多' : '做空'} ${oldPos.qty} ${instrument.unitLabel} @ ${entry.toFixed(instrument.decimals)}`, 'info');
+  };
+
+  // TopstepX-style Personal Manual Account Lockout (贏夠/防上頭一鍵鎖倉收工)
+  const handleManualLockout = () => {
+    if (dailyLocked) return;
+    setPlaying(false);
+    if (position && lastBar) {
+      finalizeCloseTrade(position, 'manual', lastBar.close, lastBar, visibleEnd - 1, true);
+      setPosition(null);
+    }
+    setPendingOrders([]);
+    setDailyLocked(true);
+    onToast('已啟動「今日主動鎖倉保護」！已平倉撤單並鎖定落單，保住利潤與心態！', 'success');
+  };
 
   const handleBreakeven = () => {
     if (!position) return;
@@ -1482,6 +1539,21 @@ export default function TradingTerminal({
                 {sessionMetrics.netPnl > 0 ? `${consistencyPct}%` : '—'}
               </strong>
             </div>
+            <div className="prop-meter">
+              <span>合約上限</span>
+              <strong>{activePropPreset.maxContracts} 口</strong>
+            </div>
+            {!dailyLocked && (
+              <button
+                type="button"
+                id="btn-manual-lockout"
+                className="btn-lockout-pill"
+                onClick={handleManualLockout}
+                title="TopstepX 招牌功能：贏夠或情緒波動時一鍵鎖倉，防止嘔返晒啲利潤"
+              >
+                <Lock size={12} /> 主動鎖倉收工
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1599,6 +1671,7 @@ export default function TradingTerminal({
                           <button className="btn-xs-outline" onClick={handleBreakeven}>保本 BE</button>
                           <button className="btn-xs-outline" onClick={handleTrailATR}>ATR 追蹤</button>
                           <button className="btn-xs-outline" onClick={handleCloseHalf}>平 50%</button>
+                          <button className="btn-xs-outline" onClick={handleReversePosition} title="平倉並立即開立相反方向倉位">反手 Rev</button>
                           <button className="btn-xs-danger" onClick={handleFlatten}>全平</button>
                         </div>
                       </td>

@@ -12,6 +12,7 @@ import {
   Sparkles,
   CheckCircle2,
   XCircle,
+  Calendar,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -89,6 +90,44 @@ export default function StrategiesView({
         return { idx: `#${i + 1}`, pnl: Number(acc.toFixed(2)), sym: t.symbol };
       }),
     ];
+  }, [trades]);
+
+  // TradeZella / TopstepX-style Daily P&L Calendar Heatmap for the current month
+  const pnlCalendar = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay(); // 0=Sun
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const byDay = new Map();
+    for (const t of trades) {
+      const dt = new Date(t.timestamp || Date.now());
+      if (dt.getFullYear() === year && dt.getMonth() === month) {
+        const day = dt.getDate();
+        const cur = byDay.get(day) || { pnl: 0, count: 0, wins: 0 };
+        cur.pnl += t.netPnl || 0;
+        cur.count += 1;
+        if ((t.netPnl || 0) > 0) cur.wins += 1;
+        byDay.set(day, cur);
+      }
+    }
+
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i++) cells.push({ empty: true, key: `e-${i}` });
+    for (let d = 1; d <= daysInMonth; d++) {
+      const info = byDay.get(d);
+      cells.push({
+        empty: false,
+        key: `d-${d}`,
+        day: d,
+        isToday: d === now.getDate(),
+        pnl: info?.pnl ?? null,
+        count: info?.count ?? 0,
+        winRate: info && info.count > 0 ? Math.round((info.wins / info.count) * 100) : 0,
+      });
+    }
+    return { label: `${year} 年 ${month + 1} 月`, cells };
   }, [trades]);
 
   const filteredLog = useMemo(() => {
@@ -512,6 +551,41 @@ export default function StrategiesView({
                   </ResponsiveContainer>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* TradeZella / TopstepX-style Daily P&L Calendar Heatmap */}
+          <div className="panel-box" style={{ marginTop: 14 }}>
+            <div className="panel-box-head">
+              <h3><Calendar size={15} /> 每日盈虧月曆熱力圖（{pnlCalendar.label}）</h3>
+              <span className="muted-xs">Prop Firm 交易員必備 · 追蹤每日紀律與連勝穩定度</span>
+            </div>
+            <div className="pnl-cal-weekdays mono">
+              {['日', '一', '二', '三', '四', '五', '六'].map((w) => (
+                <div key={w}>{w}</div>
+              ))}
+            </div>
+            <div className="pnl-cal-grid mono">
+              {pnlCalendar.cells.map((cell) => {
+                if (cell.empty) return <div key={cell.key} className="pnl-cal-cell is-empty" />;
+                const hasTrades = cell.count > 0;
+                const tone = !hasTrades ? '' : cell.pnl >= 0 ? 'is-win' : 'is-loss';
+                return (
+                  <div key={cell.key} className={`pnl-cal-cell ${tone} ${cell.isToday ? 'is-today' : ''}`}>
+                    <span className="cal-day">{cell.day}</span>
+                    {hasTrades ? (
+                      <>
+                        <strong className={cell.pnl >= 0 ? 'c-up' : 'c-down'}>
+                          {cell.pnl >= 0 ? '+' : '-'}${Math.abs(cell.pnl).toFixed(0)}
+                        </strong>
+                        <small>{cell.count} 筆 · {cell.winRate}%</small>
+                      </>
+                    ) : (
+                      <small className="cal-idle">—</small>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

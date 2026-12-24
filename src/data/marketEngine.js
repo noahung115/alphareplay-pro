@@ -22,6 +22,7 @@ export const INSTRUMENTS = [
     decimals: 2,
     unitLabel: '口',
     dayChangePct: 0.42,
+    sparkline: [6017, 6019, 6015, 6021, 6025, 6023, 6028, 6026, 6031, 6034, 6030, 6035, 6038, 6036, 6040, 6039, 6044, 6042.5],
   },
   {
     symbol: 'MNQ',
@@ -41,7 +42,8 @@ export const INSTRUMENTS = [
     roundStep: 100,
     decimals: 2,
     unitLabel: '口',
-    dayChangePct: 0.68,
+    dayChangePct: -0.34,
+    sparkline: [21538, 21545, 21520, 21530, 21512, 21495, 21505, 21488, 21492, 21476, 21484, 21470, 21462, 21474, 21458, 21468, 21460, 21465],
   },
   {
     symbol: 'ES',
@@ -61,7 +63,8 @@ export const INSTRUMENTS = [
     roundStep: 25,
     decimals: 2,
     unitLabel: '口',
-    dayChangePct: 0.42,
+    dayChangePct: 0.41,
+    sparkline: [6018, 6020, 6016, 6022, 6024, 6027, 6025, 6030, 6033, 6031, 6036, 6039, 6037, 6041, 6040, 6043, 6041, 6042.5],
   },
   {
     symbol: 'SPY',
@@ -82,6 +85,7 @@ export const INSTRUMENTS = [
     decimals: 2,
     unitLabel: '股',
     dayChangePct: 0.39,
+    sparkline: [600.1, 600.4, 599.9, 600.6, 600.9, 600.7, 601.2, 601.5, 601.1, 601.6, 601.9, 601.8, 602.1, 602.0, 602.5, 602.2, 602.4],
   },
   {
     symbol: 'NVDA',
@@ -102,6 +106,7 @@ export const INSTRUMENTS = [
     decimals: 2,
     unitLabel: '股',
     dayChangePct: 1.85,
+    sparkline: [140.6, 140.9, 140.4, 141.1, 141.5, 141.2, 141.9, 142.3, 142.0, 142.6, 142.4, 142.9, 143.1, 142.8, 143.4, 143.0, 143.2],
   },
   {
     symbol: 'QQQ',
@@ -121,7 +126,8 @@ export const INSTRUMENTS = [
     roundStep: 5,
     decimals: 2,
     unitLabel: '股',
-    dayChangePct: 0.64,
+    dayChangePct: -0.28,
+    sparkline: [523.3, 523.5, 523.0, 523.2, 522.8, 522.5, 522.7, 522.3, 522.4, 522.0, 522.2, 521.9, 521.6, 522.0, 521.7, 521.9, 521.8],
   },
 ];
 
