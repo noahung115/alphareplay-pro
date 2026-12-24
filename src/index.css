@@ -1614,3 +1614,201 @@ button {
   color: var(--text-1);
 }
 .btn-submit-order:disabled { opacity: 0.45; cursor: not-allowed; }
+
+
+/* ==================== v2.1 FLASH DRILL, FOCUS COACH, PROP SELECTOR & MOBILE STICKY ==================== */
+/* Featured 30s Flash Drill Banner on HomeHub */
+.drill-hero-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  white-space: normal;
+  background: linear-gradient(95deg, rgba(245, 158, 11, 0.14) 0%, rgba(18, 25, 38, 0.96) 42%, rgba(13, 18, 28, 0.98) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 12px;
+  padding: 15px 18px;
+  margin-bottom: 16px;
+  color: var(--text-1);
+  box-shadow: var(--bevel), 0 10px 28px rgba(0, 0, 0, 0.32);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.drill-hero-banner:hover {
+  border-color: rgba(245, 158, 11, 0.72);
+  box-shadow: var(--bevel), 0 14px 36px rgba(245, 158, 11, 0.12);
+}
+.dhb-left { display: flex; align-items: center; gap: 14px; }
+.dhb-icon {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  background: rgba(245, 158, 11, 0.18); color: var(--orange);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  display: grid; place-items: center;
+}
+.dhb-top-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 3px; }
+.dhb-top-row strong { font-size: 15px; font-weight: 800; }
+.dhb-cta {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  background: var(--orange); color: #160C02;
+  padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 800;
+}
+
+/* 30-Second AI Flash Drill Page */
+.drill-page { max-width: 1120px; }
+.drill-top-bar {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  flex-wrap: wrap; gap: 14px; margin-bottom: 14px;
+}
+.drill-kicker {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--orange); margin-bottom: 4px;
+}
+.drill-top-bar h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+.drill-stats-strip {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.drill-stat {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 13px; min-width: 96px;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.drill-stat span { font-size: 10.5px; color: var(--text-3); font-family: var(--font-sans); }
+.drill-stat strong { font-size: 15px; font-weight: 800; }
+
+.drill-stage-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--bevel), 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+.drill-stage-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  background: rgba(7, 10, 15, 0.5);
+}
+.drill-stage-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.drill-chart-box {
+  height: 430px;
+  width: 100%;
+  background: #070A0F;
+  position: relative;
+}
+
+.drill-decision-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.drill-act-btn {
+  display: flex; align-items: center; justify-content: center; gap: 11px;
+  padding: 13px 14px; border-radius: 10px; border: 1px solid transparent;
+  text-align: left; white-space: normal;
+  transition: transform 0.12s ease, filter 0.12s ease, border-color 0.12s ease;
+}
+.drill-act-btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.drill-act-btn strong { display: block; font-size: 14.5px; font-weight: 800; }
+.drill-act-btn span { display: block; font-size: 11px; opacity: 0.85; }
+.drill-act-btn.act-long {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border-color: rgba(16, 185, 129, 0.5); color: #6EE7B7;
+}
+.drill-act-btn.act-wait {
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.15) 0%, rgba(148, 163, 184, 0.08) 100%);
+  border-color: rgba(148, 163, 184, 0.35); color: var(--text-1);
+}
+.drill-act-btn.act-short {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.22) 0%, rgba(244, 63, 94, 0.12) 100%);
+  border-color: rgba(244, 63, 94, 0.5); color: #FDA4AF;
+}
+
+.drill-result-panel {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 14px;
+  padding: 14px 16px; border-top: 1px solid var(--border);
+}
+.drill-result-panel.is-win { background: rgba(16, 185, 129, 0.09); }
+.drill-result-panel.is-loss { background: rgba(244, 63, 94, 0.09); }
+.drill-result-left { display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 260px; }
+.drill-result-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; font-size: 14.5px; }
+.drill-coach-copy { font-size: 12.5px; color: var(--text-2); line-height: 1.55; }
+
+/* Focus Mode Live Plain-Language AI Coach Strip */
+.focus-coach-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.12) 0%, rgba(13, 18, 28, 0.95) 45%);
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 9px; padding: 8px 13px;
+}
+.focus-coach-badge {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  background: rgba(56, 189, 248, 0.18); color: #7DD3FC;
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+}
+.focus-coach-text { font-size: 12.5px; color: var(--text-1); font-weight: 500; }
+
+/* Prop Firm Preset Selector inside HUD */
+.prop-preset-select {
+  background: rgba(7, 10, 15, 0.85); color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 6px;
+  padding: 3px 8px; font-size: 12px; font-weight: 700; font-family: var(--font-sans);
+  cursor: pointer; outline: none;
+}
+
+/* Mobile-Only Sticky One-Handed Action Bar */
+.mobile-sticky-bar { display: none; }
+
+@media (max-width: 768px) {
+  .drill-hero-banner { flex-direction: column; align-items: flex-start; }
+  .drill-decision-bar { grid-template-columns: 1fr; }
+  .drill-chart-box { height: 340px; }
+  .futu-terminal { padding-bottom: 72px; }
+  .mobile-sticky-bar {
+    display: flex; align-items: center; gap: 6px;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    background: rgba(13, 18, 28, 0.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-strong);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .mob-btn {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    background: var(--bg-card); color: var(--text-1);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 10px 6px; font-size: 12.5px; font-weight: 700;
+  }
+  .mob-btn.mob-buy { background: var(--up); color: #041A12; border-color: var(--up); }
+  .mob-btn.mob-sell { background: var(--down); color: #FFFFFF; border-color: var(--down); }
+  .mob-btn.mob-danger { background: var(--down); color: #FFFFFF; border-color: var(--down); flex: 2; }
+  .mob-btn.mob-amber { background: var(--orange); color: #160C02; border-color: var(--orange); }
+}
+
+/* Floating Re-Lock Latest Price Button (appears only after user manually pans/zooms) */
+.chart-relock-btn {
+  position: absolute;
+  right: 78px;
+  bottom: 38px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(13, 18, 28, 0.92);
+  backdrop-filter: blur(8px);
+  color: var(--orange);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 99px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.chart-relock-btn:hover {
+  background: rgba(245, 158, 11, 0.18);
+  transform: translateY(-1px);
+}

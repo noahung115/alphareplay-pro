@@ -20,6 +20,7 @@ import {
   Lock,
   Info,
   Crosshair,
+  Sparkles,
 } from 'lucide-react';
 import FutuChart from './FutuChart';
 import {
@@ -35,6 +36,7 @@ import {
 } from '../data/marketEngine';
 import { ENTRY_REASONS, EXIT_REASONS } from '../data/curriculum';
 import { suggestEntryReasons, suggestExitReason, computeMetrics } from '../data/aiCoach';
+import { PROP_FIRM_PRESETS } from '../data/drillEngine';
 
 export default function TradingTerminal({
   isActive = true,
@@ -56,10 +58,12 @@ export default function TradingTerminal({
   const [speedMs, setSpeedMs] = useState(850);
   const [resetSignal, setResetSignal] = useState(0);
 
-  // Mode toggles from Pro Trader review
+  // Mode toggles: Focus (simplified + live plain-language coach) vs Pro (full institutional 3-pane)
+  const [uiMode, setUiMode] = useState('focus'); // 'focus' | 'pro'
   const [mtfSplit, setMtfSplit] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
   const [propFirmMode, setPropFirmMode] = useState(false);
+  const [propPresetId, setPropPresetId] = useState('topstep_50k');
   const [dailyLocked, setDailyLocked] = useState(false);
   const [propPeakPnl, setPropPeakPnl] = useState(0);
 
@@ -204,9 +208,15 @@ export default function TradingTerminal({
   const realisticFill = settings.realisticExecution !== false;
   const slippageTicks = Number.isFinite(settings.slippageTicks) ? settings.slippageTicks : 1;
   const tradeThroughLimit = settings.tradeThroughLimit !== false;
-  const dailyLossLimit = settings.dailyLossLimit || 1000;
-  const trailingMaxDD = settings.trailingMaxDD || 2000;
-  const propProfitTarget = settings.propProfitTarget || 3000;
+
+  const activePropPreset = useMemo(
+    () => PROP_FIRM_PRESETS.find((p) => p.id === propPresetId) || PROP_FIRM_PRESETS[0],
+    [propPresetId]
+  );
+  const dailyLossLimit = propFirmMode ? activePropPreset.dailyLossLimit : (settings.dailyLossLimit || 1000);
+  const trailingMaxDD = propFirmMode ? activePropPreset.trailingMaxDD : (settings.trailingMaxDD || 2000);
+  const propProfitTarget = propFirmMode ? activePropPreset.profitTarget : (settings.propProfitTarget || 3000);
+  const consistencyMaxPct = activePropPreset.consistencyMaxPct || 30;
 
   // Unrealized P&L (including any banked partial profit on active position)
   const posUnrealUsd = position && lastBar
@@ -216,6 +226,42 @@ export default function TradingTerminal({
   const posUnrealR = position
     ? posUnrealUsd / Math.max(1, position.initialRiskPts * instrument.pointValue * (position.initialQty || position.qty))
     : 0;
+
+  // Live plain-language AI coach interpretation (makes reading charts effortless in Focus Mode)
+  const liveCoachHint = useMemo(() => {
+    if (!lastBar) return '按「播放」或「下一根 K 線」開始觀察走勢。';
+    const emaNow = analysis.ema20?.[analysis.ema20.length - 1];
+    const nearEma = emaNow != null && Math.abs(lastBar.close - emaNow) <= (analysis.latestAtr || instrument.volScale) * 0.85;
+    const latestFvg = analysis.activeFVGs?.[analysis.activeFVGs.length - 1];
+    const latestMss = analysis.recentMSS?.[analysis.recentMSS.length - 1];
+
+    if (dailyLocked) return '已觸發今日風控鎖倉：職業交易員最關鍵係喺輸錢日停手，按「隨機開局」重新開始！';
+    if (position) {
+      if (posUnrealR >= 1) return `持倉已浮盈 +${posUnrealR.toFixed(1)}R！可考慮按下方「保本 BE」或「平 50%」鎖定利潤，保護心態。`;
+      if (posUnrealR <= -0.6) return '倉位接近止損區：切記嚴守原定 SL 絕不拉寬扛單，止損係交易員嘅正常成本。';
+      return '持倉中：保持耐心讓市場自行觸發 SL 或 TP，避免因單根雜訊 K 線恐慌早走。';
+    }
+    if (latestMss) {
+      return latestMss.type === 'bull_mss'
+        ? '剛出現「多頭結構轉換 (MSS↑)」！若下方留有看漲 FVG 缺口，可耐心等回踩順勢找多點。'
+        : '剛出現「空頭結構轉換 (MSS↓)」！留意上方看空 FVG 或 20 EMA 反彈受阻的做空機會。';
+    }
+    if (analysis.alwaysIn === 'LONG') {
+      return nearEma
+        ? '大方向偏多（Always-In Long），價格正好回踩 20 EMA 附近！留意收出飽滿陽線（H1/H2）順勢跟進。'
+        : latestFvg?.type === 'bull'
+          ? `多頭主導中，下方 ${latestFvg.ce.toFixed(instrument.decimals)} 留有未回補 FVG+ 缺口，可掛限價單等回踩，切忌追高！`
+          : '多頭主導中（Always-In Long）：只找回調做多機會，嚴禁逆勢摸頂做空！';
+    }
+    if (analysis.alwaysIn === 'SHORT') {
+      return nearEma
+        ? '大方向偏空（Always-In Short），價格反彈靠近 20 EMA！留意受阻陰線（L1/L2）順勢做空。'
+        : latestFvg?.type === 'bear'
+          ? `空頭主導中，上方 ${latestFvg.ce.toFixed(instrument.decimals)} 有看空 FVG- 缺口，耐心等反彈回補再空。`
+          : '空頭主導中（Always-In Short）：嚴禁半山腰抄底接飛刀，耐心等反彈順勢做空。';
+    }
+    return '目前屬「區間震盪」：80% 邊緣突破會失敗拉回，建議保持空倉觀望或只於區間極值做假突破反向。';
+  }, [lastBar, analysis, instrument, dailyLocked, position, posUnrealR]);
 
   const liveSessionPnl = sessionMetrics.netPnl + posUnrealUsd;
   const trailingDrawdownUsed = Math.max(0, propPeakPnl - liveSessionPnl);
@@ -1291,6 +1337,25 @@ export default function TradingTerminal({
         </div>
 
         <div className="session-ctrl-bar">
+          <div className="seg-pills mode-switch-pill" title="切換新手專注模式（附白話教練）或 Pro 機構三欄終端">
+            <button
+              type="button"
+              id="btn-mode-focus"
+              className={`seg-pill ${uiMode === 'focus' ? 'active' : ''}`}
+              onClick={() => setUiMode('focus')}
+            >
+              專注 Focus
+            </button>
+            <button
+              type="button"
+              id="btn-mode-pro"
+              className={`seg-pill ${uiMode === 'pro' ? 'active' : ''}`}
+              onClick={() => setUiMode('pro')}
+            >
+              機構 Pro
+            </button>
+          </div>
+
           <button
             type="button"
             className={`btn-prop-toggle ${propFirmMode ? 'active' : ''}`}
@@ -1299,10 +1364,15 @@ export default function TradingTerminal({
               setPropFirmMode(next);
               setDailyLocked(false);
               setPropPeakPnl(Math.max(0, liveSessionPnl));
-              onToast(next ? '已啟動 Prop Firm 50K 考核模式（日虧鎖 -$1,000 / 追蹤回撤 -$2,000）' : '已切換回一般訓練模式', 'info');
+              onToast(
+                next
+                  ? `已啟動 ${activePropPreset.name} 考核（日虧鎖 -$${activePropPreset.dailyLossLimit} / 回撤 -$${activePropPreset.trailingMaxDD}）`
+                  : '已切換回一般訓練模式',
+                'info'
+              );
             }}
           >
-            <ShieldAlert size={13} /> 50K 考核
+            <ShieldAlert size={13} /> Prop 考核
           </button>
 
           <select
@@ -1343,9 +1413,11 @@ export default function TradingTerminal({
             <option value={300}>5分</option>
           </select>
 
-          <button className="btn-ghost-border" onClick={() => fileInputRef.current?.click()} title="匯入真實歷史 OHLC CSV（自動辨識週期）">
-            <Upload size={13} /> CSV
-          </button>
+          {uiMode === 'pro' && (
+            <button className="btn-ghost-border" onClick={() => fileInputRef.current?.click()} title="匯入真實歷史 OHLC CSV（自動辨識週期）">
+              <Upload size={13} /> CSV
+            </button>
+          )}
           <input ref={fileInputRef} type="file" accept=".csv,text/csv" hidden onChange={handleCSVUpload} />
 
           <button className="btn-orange" onClick={() => startFreshSession()}>
@@ -1354,12 +1426,34 @@ export default function TradingTerminal({
         </div>
       </div>
 
-      {/* PROP FIRM 50K EXAM RISK HUD */}
+      {/* LIVE PLAIN-LANGUAGE AI COACH BAR (In Focus Mode — effortless real-time interpretation!) */}
+      {uiMode === 'focus' && (
+        <div className="focus-coach-bar">
+          <span className="focus-coach-badge"><Sparkles size={13} /> 即時白話解讀</span>
+          <span className="focus-coach-text">{liveCoachHint}</span>
+        </div>
+      )}
+
+      {/* SELECTABLE PROP FIRM EXAM RISK HUD (Topstep / Apex / FTMO) */}
       {propFirmMode && (
         <div className={`prop-hud-bar ${dailyLocked ? 'is-locked' : ''}`}>
           <div className="prop-hud-title">
             <ShieldAlert size={14} />
-            <strong>PROP 50K 考核監控</strong>
+            <select
+              className="prop-preset-select"
+              value={propPresetId}
+              onChange={(e) => {
+                setPropPresetId(e.target.value);
+                setDailyLocked(false);
+                const nextP = PROP_FIRM_PRESETS.find((p) => p.id === e.target.value);
+                if (nextP) onToast(`已切換考核規則：${nextP.name}（${nextP.note}）`, 'info');
+              }}
+              aria-label="選擇 Prop Firm 考核規則"
+            >
+              {PROP_FIRM_PRESETS.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
             {dailyLocked && <span className="prop-status-badge bad">已觸發風控鎖倉</span>}
             {!dailyLocked && liveSessionPnl >= propProfitTarget && <span className="prop-status-badge pass">達標通關！</span>}
           </div>
@@ -1367,24 +1461,24 @@ export default function TradingTerminal({
             <div className="prop-meter">
               <span>盈利進度</span>
               <strong className={liveSessionPnl >= 0 ? 'c-up' : 'c-down'}>
-                {liveSessionPnl >= 0 ? '+' : '-'}${Math.abs(liveSessionPnl).toFixed(0)} / +${propProfitTarget}
+                {liveSessionPnl >= 0 ? '+' : '-'}${Math.abs(liveSessionPnl).toFixed(0)} / +${propProfitTarget.toLocaleString()}
               </strong>
             </div>
             <div className="prop-meter">
               <span>當日虧損紅線</span>
               <strong className={liveSessionPnl <= -dailyLossLimit * 0.7 ? 'c-down' : ''}>
-                ${Math.max(0, -liveSessionPnl).toFixed(0)} / ${dailyLossLimit}
+                ${Math.max(0, -liveSessionPnl).toFixed(0)} / ${dailyLossLimit.toLocaleString()}
               </strong>
             </div>
             <div className="prop-meter">
               <span>追蹤最大回撤</span>
               <strong className={trailingDrawdownUsed >= trailingMaxDD * 0.7 ? 'c-down' : ''}>
-                -${trailingDrawdownUsed.toFixed(0)} / -${trailingMaxDD}
+                -${trailingDrawdownUsed.toFixed(0)} / -${trailingMaxDD.toLocaleString()}
               </strong>
             </div>
             <div className="prop-meter">
-              <span>一致性規則 (≤30%)</span>
-              <strong className={consistencyPct > 30 && sessionTrades.length >= 2 ? 'c-orange' : 'c-up'}>
+              <span>一致性 (≤{consistencyMaxPct}%)</span>
+              <strong className={consistencyPct > consistencyMaxPct && sessionTrades.length >= 2 ? 'c-orange' : 'c-up'}>
                 {sessionMetrics.netPnl > 0 ? `${consistencyPct}%` : '—'}
               </strong>
             </div>
@@ -1392,25 +1486,37 @@ export default function TradingTerminal({
         </div>
       )}
 
-      {/* 2. INSTITUTIONAL DRAGGABLE RESIZABLE 3-PANE WORKSPACE */}
+      {/* 2. ADAPTIVE WORKSPACE: FOCUS (Clean 2-Pane) vs PRO (Full 3-Pane Institutional) */}
       {isDesktop ? (
-        <Group orientation="horizontal" className="resizable-workspace-group">
-          <Panel defaultSize="62%" minSize="38%">
-            {chartPane}
-          </Panel>
-          <Separator className="panel-resize-handle horizontal" />
-          <Panel defaultSize="19%" minSize="15%" maxSize="30%">
-            {depthPane}
-          </Panel>
-          <Separator className="panel-resize-handle horizontal" />
-          <Panel defaultSize="19%" minSize="17%" maxSize="30%">
-            {ticketPane}
-          </Panel>
-        </Group>
+        uiMode === 'focus' ? (
+          <Group key="focus-group" orientation="horizontal" className="resizable-workspace-group">
+            <Panel defaultSize="74%" minSize="55%">
+              {chartPane}
+            </Panel>
+            <Separator className="panel-resize-handle horizontal" />
+            <Panel defaultSize="26%" minSize="20%" maxSize="34%">
+              {ticketPane}
+            </Panel>
+          </Group>
+        ) : (
+          <Group key="pro-group" orientation="horizontal" className="resizable-workspace-group">
+            <Panel defaultSize="62%" minSize="38%">
+              {chartPane}
+            </Panel>
+            <Separator className="panel-resize-handle horizontal" />
+            <Panel defaultSize="19%" minSize="15%" maxSize="30%">
+              {depthPane}
+            </Panel>
+            <Separator className="panel-resize-handle horizontal" />
+            <Panel defaultSize="19%" minSize="17%" maxSize="30%">
+              {ticketPane}
+            </Panel>
+          </Group>
+        )
       ) : (
         <div className="futu-workspace">
           {chartPane}
-          {depthPane}
+          {uiMode === 'pro' && depthPane}
           {ticketPane}
         </div>
       )}
@@ -1644,6 +1750,51 @@ export default function TradingTerminal({
             </div>
           )}
         </div>
+      </div>
+
+      {/* MOBILE-ONLY STICKY ONE-HANDED ACTION BAR (隨時隨地單手練習) */}
+      <div className="mobile-sticky-bar">
+        <button
+          type="button"
+          className={`mob-btn ${playing ? 'mob-amber' : ''}`}
+          onClick={() => setPlaying((p) => !p)}
+          disabled={sessionEnded}
+        >
+          {playing ? <Pause size={14} /> : <Play size={14} />}
+          {playing ? '暫停' : '播放'}
+        </button>
+        <button
+          type="button"
+          className="mob-btn"
+          onClick={() => { setPlaying(false); stepForward(); }}
+          disabled={sessionEnded}
+        >
+          <SkipForward size={14} /> 下一根
+        </button>
+        {position ? (
+          <button type="button" className="mob-btn mob-danger" onClick={handleFlatten}>
+            市價全平 ({posUnrealUsd >= 0 ? '+' : '-'}${Math.abs(posUnrealUsd).toFixed(0)})
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="mob-btn mob-buy"
+              disabled={dailyLocked || sessionEnded}
+              onClick={() => { setOrderSide('long'); setOrderType('market'); setTimeout(() => document.getElementById('btn-submit-order')?.click(), 0); }}
+            >
+              買多
+            </button>
+            <button
+              type="button"
+              className="mob-btn mob-sell"
+              disabled={dailyLocked || sessionEnded}
+              onClick={() => { setOrderSide('short'); setOrderType('market'); setTimeout(() => document.getElementById('btn-submit-order')?.click(), 0); }}
+            >
+              賣空
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

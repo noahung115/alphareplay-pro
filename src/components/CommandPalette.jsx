@@ -64,8 +64,12 @@ export default function CommandPalette({
                 <Home size={14} /> <span>主選單大廳</span>
                 <span className="cmdk-meta">Home</span>
               </Command.Item>
+              <Command.Item className="cmdk-item" onSelect={() => run(() => onNavigate('drill'))}>
+                <Zap size={14} className="c-orange" /> <span>30 秒 AI 盤感快刷（逐根 K 線形態題）</span>
+                <span className="cmdk-meta">Flash Drill</span>
+              </Command.Item>
               <Command.Item className="cmdk-item" onSelect={() => run(() => onNavigate('trade'))}>
-                <CandlestickChart size={14} /> <span>機構級模擬交易終端</span>
+                <CandlestickChart size={14} /> <span>模擬交易終端（Focus ⇄ Pro）</span>
                 <span className="cmdk-meta">Terminal</span>
               </Command.Item>
               <Command.Item className="cmdk-item" onSelect={() => run(() => onNavigate('academy'))}>

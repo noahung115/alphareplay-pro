@@ -32,6 +32,7 @@ export default function AcademyView({
   const [selectedLessonId, setSelectedLessonId] = useState(COURSE_TRACKS[0].lessons[0].id);
   const [urlDraft, setUrlDraft] = useState(() => videoUrls[COURSE_TRACKS[0].lessons[0].id] || '');
   const [quizSelection, setQuizSelection] = useState({});
+  const [creatorMode, setCreatorMode] = useState(false);
 
   // Glossary filters
   const [glossarySchool, setGlossarySchool] = useState('all');
@@ -153,9 +154,20 @@ export default function AcademyView({
                 <span className="tag-pill">{lesson.level}</span>
                 <span className="tag-pill mono">建議片長 {lesson.duration}</span>
               </div>
-              <button className="btn-orange" onClick={() => onPracticeLesson(lesson)}>
-                載入此課模擬實戰 <ArrowRight size={14} />
-              </button>
+              <div className="inline-actions">
+                <button
+                  type="button"
+                  className="btn-ghost-border"
+                  style={{ opacity: creatorMode ? 1 : 0.55 }}
+                  onClick={() => setCreatorMode((v) => !v)}
+                  title="創作者工具：綁定課程影片與查看拍攝腳本"
+                >
+                  <Video size={13} /> {creatorMode ? '隱藏影片設定' : '綁定影片'}
+                </button>
+                <button className="btn-orange" onClick={() => onPracticeLesson(lesson)}>
+                  載入此課模擬實戰 <ArrowRight size={14} />
+                </button>
+              </div>
             </div>
 
             <h2 className="lesson-h2">{lesson.title}</h2>
@@ -167,51 +179,53 @@ export default function AcademyView({
               dangerouslySetInnerHTML={{ __html: getLessonDiagramSVG(lesson.diagramType) }}
             />
 
-            {/* Video Player + Script Drawer */}
-            <div className="video-card">
-              <div className="video-card-head">
-                <strong><Video size={15} /> 免費教學影片插槽 &amp; 拍攝分鏡大綱</strong>
-                <span className="muted-xs">貼上 YouTube / MP4 網址即時內嵌播放</span>
-              </div>
-              <div className="video-input-row">
-                <input
-                  type="url"
-                  className="field-dark"
-                  placeholder="貼上 YouTube 連結（如 https://youtu.be/...）或 MP4 網址"
-                  value={urlDraft}
-                  onChange={(e) => setUrlDraft(e.target.value)}
-                />
-                <button
-                  className="btn-ghost-border"
-                  onClick={() => {
-                    onSaveVideoUrl(lesson.id, urlDraft.trim());
-                    onToast(urlDraft.trim() ? '已綁定課程影片！' : '已清除影片連結');
-                  }}
-                >
-                  儲存影片
-                </button>
-              </div>
-              {embed ? (
-                embed.kind === 'iframe' ? (
-                  <iframe className="video-frame" src={embed.src} allowFullScreen title={lesson.title} />
-                ) : (
-                  <video className="video-frame" src={embed.src} controls />
-                )
-              ) : (
-                <div className="muted-xs" style={{ marginTop: 8 }}>
-                  尚未綁定影片：你隨時可照下方分鏡腳本錄製後貼上連結。
-                </div>
-              )}
+            {/* Clean Video Player (Creator editing tools hidden unless toggled!) */}
+            {(embed || creatorMode) && (
+              <div className="video-card">
+                {embed && (
+                  embed.kind === 'iframe' ? (
+                    <iframe className="video-frame" src={embed.src} allowFullScreen title={lesson.title} />
+                  ) : (
+                    <video className="video-frame" src={embed.src} controls />
+                  )
+                )}
 
-              <details className="script-drawer">
-                <summary>展開本集 YouTube 拍攝腳本大綱（共 {lesson.videoScript.length} 段）</summary>
-                <ul>
-                  {lesson.videoScript.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
-              </details>
-            </div>
+                {creatorMode && (
+                  <>
+                    <div className="video-card-head" style={{ marginTop: embed ? 10 : 0 }}>
+                      <strong><Video size={15} /> 創作者影片管理 &amp; 拍攝分鏡大綱</strong>
+                      <span className="muted-xs">貼上 YouTube / MP4 網址即時內嵌</span>
+                    </div>
+                    <div className="video-input-row">
+                      <input
+                        type="url"
+                        className="field-dark"
+                        placeholder="貼上 YouTube 連結（如 https://youtu.be/...）或 MP4 網址"
+                        value={urlDraft}
+                        onChange={(e) => setUrlDraft(e.target.value)}
+                      />
+                      <button
+                        className="btn-ghost-border"
+                        onClick={() => {
+                          onSaveVideoUrl(lesson.id, urlDraft.trim());
+                          onToast(urlDraft.trim() ? '已綁定課程影片！' : '已清除影片連結', 'success');
+                        }}
+                      >
+                        儲存影片
+                      </button>
+                    </div>
+                    <details className="script-drawer">
+                      <summary>展開本集拍攝腳本大綱（共 {lesson.videoScript.length} 段）</summary>
+                      <ul>
+                        {lesson.videoScript.map((line, i) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  </>
+                )}
+              </div>
+            )}
 
             {lesson.sections.map((sec, idx) => (
               <div key={idx} className="lesson-sec">

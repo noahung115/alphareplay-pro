@@ -9,9 +9,11 @@ import {
   Settings,
   ArrowLeftRight,
   Search,
+  Zap,
 } from 'lucide-react';
 import HomeHub from './components/HomeHub';
 import TradingTerminal from './components/TradingTerminal';
+import FlashDrillView from './components/FlashDrillView';
 import AcademyView from './components/AcademyView';
 import StrategiesView from './components/StrategiesView';
 import CommandPalette from './components/CommandPalette';
@@ -20,6 +22,7 @@ import { Storage, getDemoTrades } from './data/aiCoach';
 
 const NAV_ITEMS = [
   { id: 'home', label: '主選單', icon: Home },
+  { id: 'drill', label: '30秒快刷', icon: Zap },
   { id: 'academy', label: '教學區', icon: BookOpen },
   { id: 'trade', label: '模擬交易', icon: CandlestickChart },
   { id: 'strategies', label: '我的策略', icon: Target },
@@ -257,6 +260,14 @@ export default function App() {
             quizzes={quizzes}
             equity={accountEquity}
             startingEquity={baseEq}
+          />
+        )}
+
+        {page === 'drill' && (
+          <FlashDrillView
+            settings={settings}
+            onRecordTrade={handleRecordTrade}
+            onToast={showToast}
           />
         )}
 

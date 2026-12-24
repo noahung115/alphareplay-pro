@@ -16,6 +16,7 @@ import {
   Percent,
   Ruler,
   Trash2,
+  Crosshair,
 } from 'lucide-react';
 
 /**
@@ -283,20 +284,30 @@ export default function FutuChart({
   const [activeTool, setActiveTool] = useState('pointer');
   const [drawings, setDrawings] = useState([]);
   const [draft, setDraft] = useState(null);
+  const [autoFollow, setAutoFollow] = useState(true);
 
   const toolRef = useRef(activeTool);
   const draftRef = useRef(draft);
   const onPriceClickRef = useRef(onPriceClick);
   const barsRef = useRef(bars);
+  const autoFollowRef = useRef(autoFollow);
   toolRef.current = activeTool;
   draftRef.current = draft;
   onPriceClickRef.current = onPriceClick;
   barsRef.current = bars;
+  autoFollowRef.current = autoFollow;
 
-  // Clear drawings when session resets
+  // Clear drawings and re-lock auto-follow when session resets
   useEffect(() => {
     setDrawings([]);
     setDraft(null);
+    setAutoFollow(true);
+    autoFollowRef.current = true;
+    const ch = chartRef.current;
+    if (ch) {
+      ch.priceScale('right').applyOptions({ autoScale: true });
+      ch.timeScale().scrollToRealTime();
+    }
   }, [resetSignal]);
 
   const upColor = colorMode === 'hk' ? '#F43F5E' : '#10B981';
@@ -446,10 +457,42 @@ export default function FutuChart({
       }
     };
 
+    // Detect manual drag or wheel zoom so chart stops auto-following once user moves it by hand
+    let dragStart = null;
+    const onPointerDown = (e) => {
+      dragStart = { x: e.clientX, y: e.clientY };
+    };
+    const onPointerMove = (e) => {
+      if (!dragStart) return;
+      if (Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 4) {
+        dragStart = null;
+        if (autoFollowRef.current) {
+          autoFollowRef.current = false;
+          setAutoFollow(false);
+        }
+      }
+    };
+    const onPointerUp = () => { dragStart = null; };
+    const onWheel = () => {
+      if (autoFollowRef.current) {
+        autoFollowRef.current = false;
+        setAutoFollow(false);
+      }
+    };
+
+    el.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    el.addEventListener('wheel', onWheel, { passive: true });
+
     chart.subscribeCrosshairMove(handleCrosshair);
     chart.subscribeClick(handleClick);
 
     return () => {
+      el.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      el.removeEventListener('wheel', onWheel);
       chart.unsubscribeCrosshairMove(handleCrosshair);
       chart.unsubscribeClick(handleClick);
       chart.remove();
@@ -504,6 +547,11 @@ export default function FutuChart({
     candles.setData(
       bars.map((b) => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }))
     );
+
+    if (autoFollowRef.current && chartRef.current) {
+      chartRef.current.priceScale('right').applyOptions({ autoScale: true });
+      chartRef.current.timeScale().scrollToRealTime();
+    }
 
     if (overlays.volume) {
       volume.setData(
@@ -765,6 +813,21 @@ export default function FutuChart({
         ref={containerRef}
         className={`chart-canvas-host ${activeTool !== 'pointer' ? 'crosshair-draw' : ''}`}
       />
+
+      {!autoFollow && (
+        <button
+          type="button"
+          className="chart-relock-btn"
+          onClick={() => {
+            autoFollowRef.current = true;
+            setAutoFollow(true);
+            chartRef.current?.priceScale('right').applyOptions({ autoScale: true });
+            chartRef.current?.timeScale().scrollToRealTime();
+          }}
+        >
+          <Crosshair size={13} /> 鎖定最新 K 線
+        </button>
+      )}
     </div>
   );
 }
