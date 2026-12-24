@@ -81,7 +81,7 @@ export default function TradingTerminal({
   const [overlays, setOverlays] = useState({
     ema20: true,
     vwap: true,
-    keyLevels: true,
+    keyLevels: false,
     fvg: true,
     liquidity: true,
     barCount: false,

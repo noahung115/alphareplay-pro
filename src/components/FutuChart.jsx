@@ -33,11 +33,16 @@ class InstitutionalZonesPrimitive {
     this._data = {
       fvgs: [],
       showFvg: true,
+      swings: [],
+      showLiquidity: true,
+      position: null,
+      entryTime: null,
+      pointValue: 5,
       drawings: [],
       draft: null,
       decimals: 2,
-      upColor: '#00C076',
-      downColor: '#F6465D',
+      upColor: '#10B981',
+      downColor: '#F43F5E',
     };
   }
 
@@ -70,11 +75,51 @@ class InstitutionalZonesPrimitive {
               const width = scope.mediaSize.width;
               const ts = this._chart.timeScale();
               const s = this._series;
-              const { fvgs, showFvg, drawings, draft, decimals } = this._data;
+              const {
+                fvgs,
+                showFvg,
+                swings,
+                showLiquidity,
+                position,
+                entryTime,
+                pointValue,
+                drawings,
+                draft,
+                decimals,
+              } = this._data;
 
               ctx.save();
 
-              // 1. Shaded Multi-FVG translucent boxes + 50% CE dashed line
+              // 1. Subtle short rays for closest active BSL & SSL (max 1 each, starting from swing bar)
+              if (showLiquidity && swings?.length) {
+                const latestBSL = [...swings].reverse().find((x) => x.type === 'BSL');
+                const latestSSL = [...swings].reverse().find((x) => x.type === 'SSL');
+                for (const sw of [latestBSL, latestSSL].filter(Boolean)) {
+                  const y = s.priceToCoordinate(sw.price);
+                  if (y == null) continue;
+                  const xRaw = ts.timeToCoordinate(sw.time);
+                  const x1 = xRaw != null ? Math.max(0, xRaw) : width * 0.45;
+                  const isBSL = sw.type === 'BSL';
+                  ctx.strokeStyle = isBSL ? 'rgba(245, 158, 11, 0.52)' : 'rgba(56, 189, 248, 0.52)';
+                  ctx.lineWidth = 1;
+                  ctx.setLineDash([4, 4]);
+                  ctx.beginPath();
+                  ctx.moveTo(x1, y);
+                  ctx.lineTo(width, y);
+                  ctx.stroke();
+
+                  ctx.setLineDash([]);
+                  ctx.font = '600 10px "JetBrains Mono", monospace';
+                  ctx.fillStyle = isBSL ? '#FBBF24' : '#7DD3FC';
+                  ctx.fillText(
+                    `${sw.type} ${sw.price.toFixed(decimals)}`,
+                    Math.min(x1 + 4, width - 92),
+                    isBSL ? y - 4 : y + 11
+                  );
+                }
+              }
+
+              // 2. Shaded Multi-FVG translucent boxes + 50% CE dashed line
               if (showFvg && fvgs?.length) {
                 for (const f of fvgs) {
                   const yTop = s.priceToCoordinate(f.top);
@@ -95,7 +140,6 @@ class InstitutionalZonesPrimitive {
                   ctx.setLineDash([]);
                   ctx.strokeRect(x1, boxY, Math.max(14, width - x1), boxH);
 
-                  // 50% Consequent Encroachment (CE) dashed midline
                   if (yCe != null && boxH > 8) {
                     ctx.strokeStyle = isBull ? 'rgba(52, 211, 153, 0.65)' : 'rgba(251, 113, 133, 0.65)';
                     ctx.setLineDash([4, 4]);
@@ -110,6 +154,79 @@ class InstitutionalZonesPrimitive {
                   ctx.fillStyle = isBull ? '#6EE7B7' : '#FDA4AF';
                   const tagText = isBull ? 'FVG+ 看漲缺口 (CE 50%)' : 'FVG- 看空缺口 (CE 50%)';
                   ctx.fillText(tagText, x1 + 6, boxH >= 16 ? boxY + 12 : boxY - 3);
+                }
+              }
+
+              // 3. TradingView-style Position Box (Green translucent TP box + Red translucent SL box!)
+              if (position && position.entryPrice != null) {
+                const yE = s.priceToCoordinate(position.entryPrice);
+                const yTP = position.tp != null ? s.priceToCoordinate(position.tp) : null;
+                const ySL = position.sl != null ? s.priceToCoordinate(position.sl) : null;
+
+                if (yE != null) {
+                  const xRaw = entryTime != null ? ts.timeToCoordinate(entryTime) : null;
+                  const x1 = xRaw != null ? Math.max(10, Math.min(width - 150, xRaw)) : Math.max(10, width - 210);
+                  const x2 = width - 4;
+                  const boxW = Math.max(90, x2 - x1);
+                  const qty = position.qty || 1;
+                  const pv = pointValue || 5;
+                  const slDist = position.sl != null ? Math.abs(position.entryPrice - position.sl) : 0;
+                  const tpDist = position.tp != null ? Math.abs(position.tp - position.entryPrice) : 0;
+                  const rr = slDist > 0 ? tpDist / slDist : 0;
+
+                  // Green Translucent Take-Profit Zone
+                  if (yTP != null) {
+                    const topY = Math.min(yE, yTP);
+                    const h = Math.max(2, Math.abs(yTP - yE));
+                    ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+                    ctx.fillRect(x1, topY, boxW, h);
+                    ctx.strokeStyle = 'rgba(16, 185, 129, 0.78)';
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([]);
+                    ctx.strokeRect(x1, topY, boxW, h);
+
+                    const tpUsd = tpDist * pv * qty;
+                    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+                    ctx.fillStyle = '#6EE7B7';
+                    const lbl = `止盈 TP ${position.tp.toFixed(decimals)} (+$${tpUsd.toFixed(0)}${rr > 0 ? ` · ${rr.toFixed(1)}R` : ''})`;
+                    ctx.fillText(lbl, x1 + 6, h >= 18 ? topY + 13 : topY - 4);
+                  }
+
+                  // Red Translucent Stop-Loss Zone
+                  if (ySL != null) {
+                    const topY = Math.min(yE, ySL);
+                    const h = Math.max(2, Math.abs(ySL - yE));
+                    ctx.fillStyle = 'rgba(244, 63, 94, 0.22)';
+                    ctx.fillRect(x1, topY, boxW, h);
+                    ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
+                    ctx.lineWidth = 1.2;
+                    ctx.setLineDash([]);
+                    ctx.strokeRect(x1, topY, boxW, h);
+
+                    const slUsd = slDist * pv * qty;
+                    ctx.font = '700 10.5px "JetBrains Mono", monospace';
+                    ctx.fillStyle = '#FDA4AF';
+                    const lbl = `止損 SL ${position.sl.toFixed(decimals)} (-$${slUsd.toFixed(0)})`;
+                    ctx.fillText(lbl, x1 + 6, h >= 18 ? topY + h - 5 : topY + h + 11);
+                  }
+
+                  // Clean Entry Divider Line (only spans the position box, NOT full chart width!)
+                  ctx.strokeStyle = '#E2E8F0';
+                  ctx.lineWidth = 1.5;
+                  ctx.setLineDash([]);
+                  ctx.beginPath();
+                  ctx.moveTo(x1, yE);
+                  ctx.lineTo(x2, yE);
+                  ctx.stroke();
+
+                  // Entry Price Pill
+                  const entryTag = `${position.side === 'long' ? '買多' : '賣空'} ${qty} @ ${position.entryPrice.toFixed(decimals)}`;
+                  ctx.font = '700 10px "JetBrains Mono", monospace';
+                  const pillW = ctx.measureText(entryTag).width + 12;
+                  ctx.fillStyle = position.side === 'long' ? '#059669' : '#E11D48';
+                  ctx.fillRect(x2 - pillW - 4, yE - 9, pillW, 17);
+                  ctx.fillStyle = '#FFFFFF';
+                  ctx.fillText(entryTag, x2 - pillW + 2, yE + 3);
                 }
               }
 
@@ -519,18 +636,28 @@ export default function FutuChart({
     });
   }, [upColor, downColor]);
 
-  // Sync custom primitive (Multi-FVG shaded boxes + interactive drawings)
+  // Sync custom primitive (Multi-FVG shaded boxes, TV-style TP/SL Position Box, short BSL/SSL rays & drawings)
   useEffect(() => {
+    const entryBarTime =
+      position?.entryBarIdx != null && bars?.[position.entryBarIdx]
+        ? bars[position.entryBarIdx].time
+        : bars?.[Math.max(0, (bars?.length || 1) - 8)]?.time ?? null;
+
     primitiveRef.current?.setData({
       fvgs: analysis?.activeFVGs || [],
       showFvg: !!overlays.fvg,
+      swings: analysis?.activeSwings || [],
+      showLiquidity: !!overlays.liquidity,
+      position,
+      entryTime: entryBarTime,
+      pointValue: instrument.pointValue || 5,
       drawings,
       draft,
       decimals: instrument.decimals,
       upColor,
       downColor,
     });
-  }, [analysis, overlays.fvg, drawings, draft, instrument.decimals, upColor, downColor]);
+  }, [analysis, bars, overlays.fvg, overlays.liquidity, position, drawings, draft, instrument.decimals, instrument.pointValue, upColor, downColor]);
 
   // Sync candles, volume, indicators, markers, and price lines
   useEffect(() => {
@@ -638,12 +765,12 @@ export default function FutuChart({
     priceLinesRef.current = [];
     const addPL = (opts) => { priceLinesRef.current.push(candles.createPriceLine(opts)); };
 
-    // Key Institutional Levels (PDH / PDL / ONH / ONL / NY Open)
+    // Key Institutional Levels (optional — off by default to keep chart clean)
     if (overlays.keyLevels && keyLevels) {
       const levelDefs = [
-        { p: keyLevels.onh, title: 'ONH 隔夜高', color: 'rgba(148, 163, 184, 0.55)' },
-        { p: keyLevels.onl, title: 'ONL 隔夜低', color: 'rgba(148, 163, 184, 0.55)' },
-        { p: keyLevels.nyOpen, title: 'NY 開盤', color: 'rgba(245, 158, 11, 0.55)' },
+        { p: keyLevels.onh, title: 'ONH', color: 'rgba(148, 163, 184, 0.42)' },
+        { p: keyLevels.onl, title: 'ONL', color: 'rgba(148, 163, 184, 0.42)' },
+        { p: keyLevels.nyOpen, title: 'NY Open', color: 'rgba(245, 158, 11, 0.45)' },
       ];
       for (const lv of levelDefs) {
         if (Number.isFinite(lv.p)) {
@@ -659,19 +786,6 @@ export default function FutuChart({
       }
     }
 
-    if (overlays.liquidity && analysis?.activeSwings) {
-      for (const s of analysis.activeSwings.slice(-3)) {
-        addPL({
-          price: s.price,
-          color: s.type === 'BSL' ? 'rgba(245, 158, 11, 0.72)' : 'rgba(56, 189, 248, 0.72)',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `${s.type} 流動性`,
-        });
-      }
-    }
-
     if (pendingOrders?.length) {
       for (const ord of pendingOrders) {
         addPL({
@@ -681,37 +795,6 @@ export default function FutuChart({
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
           title: `掛單 ${ord.orderType === 'limit' ? '限價' : '條件'} ${ord.side === 'long' ? '買' : '賣'} ${ord.qty}`,
-        });
-      }
-    }
-
-    if (position) {
-      addPL({
-        price: position.entryPrice,
-        color: '#38BDF8',
-        lineWidth: 2,
-        lineStyle: LineStyle.Solid,
-        axisLabelVisible: true,
-        title: `持倉 ${position.side === 'long' ? '多' : '空'} ${position.qty}`,
-      });
-      if (position.sl != null) {
-        addPL({
-          price: position.sl,
-          color: '#F43F5E',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: '止損 SL',
-        });
-      }
-      if (position.tp != null) {
-        addPL({
-          price: position.tp,
-          color: '#10B981',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: '止盈 TP',
         });
       }
     }
