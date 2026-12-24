@@ -440,7 +440,13 @@ export default function StrategiesView({
                       </div>
                     )}
                     <div className="ai-note">
-                      <strong>統計信度提示：</strong>目前樣本 {metrics.count} 筆。當單一 Playbook 累積滿 30–50 筆且平均期望值 &gt; +0.25R，即代表已具實戰穩定優勢。
+                      <strong>統計信度監控：</strong>目前樣本 <strong>{metrics.count} 筆</strong>
+                      {metrics.count < 20 ? (
+                        <span className="sample-warn-badge">樣本偏少（&lt;20 筆），謹防過擬合</span>
+                      ) : (
+                        <span className="sample-ok-badge">樣本達標（≥20 筆）</span>
+                      )}
+                      。建議單一 Playbook 累積滿 30 筆跨劇本實測，確認期望值 &gt; +0.25R 再投入實盤。
                     </div>
                   </>
                 )}
@@ -452,6 +458,7 @@ export default function StrategiesView({
             <div className="panel-box">
               <div className="panel-box-head">
                 <h3>按「進場原因」淨盈虧驗證 (USD)</h3>
+                <span className="muted-xs">n &lt; 10 僅作參考</span>
               </div>
               <div style={{ height: Math.max(240, byEntry.length * 30 + 36) }}>
                 {byEntry.length === 0 ? (

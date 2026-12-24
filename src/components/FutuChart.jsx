@@ -8,29 +8,301 @@ import {
   LineStyle,
   createSeriesMarkers,
 } from 'lightweight-charts';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import {
+  MousePointer2,
+  Minus,
+  TrendingUp,
+  Percent,
+  Ruler,
+  Trash2,
+} from 'lucide-react';
+
+/**
+ * Custom lightweight-charts v5 Series Primitive rendering:
+ * 1) Shaded Multi-FVG rectangles from origin candle to right edge + dashed 50% CE midpoint
+ * 2) User interactive drawings (Horizontal Line, Trendline, ICT Fib OTE 0.62–0.79 zone, Long/Short R:R Box)
+ * 3) Live preview ghost line while placing second anchor point
+ */
+class InstitutionalZonesPrimitive {
+  constructor() {
+    this._chart = null;
+    this._series = null;
+    this._requestUpdate = null;
+    this._data = {
+      fvgs: [],
+      showFvg: true,
+      drawings: [],
+      draft: null,
+      decimals: 2,
+      upColor: '#00C076',
+      downColor: '#F6465D',
+    };
+  }
+
+  attached({ chart, series, requestUpdate }) {
+    this._chart = chart;
+    this._series = series;
+    this._requestUpdate = requestUpdate;
+  }
+
+  detached() {
+    this._chart = null;
+    this._series = null;
+    this._requestUpdate = null;
+  }
+
+  setData(next) {
+    this._data = { ...this._data, ...next };
+    this._requestUpdate?.();
+  }
+
+  paneViews() {
+    return [
+      {
+        zOrder: () => 'normal',
+        renderer: () => ({
+          draw: (target) => {
+            if (!this._chart || !this._series) return;
+            target.useMediaCoordinateSpace((scope) => {
+              const ctx = scope.context;
+              const width = scope.mediaSize.width;
+              const ts = this._chart.timeScale();
+              const s = this._series;
+              const { fvgs, showFvg, drawings, draft, decimals } = this._data;
+
+              ctx.save();
+
+              // 1. Shaded Multi-FVG boxes + 50% CE dashed line
+              if (showFvg && fvgs?.length) {
+                for (const f of fvgs) {
+                  const yTop = s.priceToCoordinate(f.top);
+                  const yBot = s.priceToCoordinate(f.bottom);
+                  const yCe = s.priceToCoordinate(f.ce);
+                  if (yTop == null || yBot == null) continue;
+                  const xRaw = ts.timeToCoordinate(f.startTime);
+                  const x1 = xRaw != null ? Math.max(0, xRaw) : 0;
+                  const boxH = Math.max(2, Math.abs(yBot - yTop));
+                  const boxY = Math.min(yTop, yBot);
+                  const isBull = f.type === 'bull';
+
+                  ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.13)' : 'rgba(244, 63, 94, 0.13)';
+                  ctx.fillRect(x1, boxY, Math.max(10, width - x1), boxH);
+
+                  ctx.strokeStyle = isBull ? 'rgba(16, 185, 129, 0.42)' : 'rgba(244, 63, 94, 0.42)';
+                  ctx.lineWidth = 1;
+                  ctx.setLineDash([]);
+                  ctx.strokeRect(x1, boxY, Math.max(10, width - x1), boxH);
+
+                  // 50% Consequent Encroachment (CE) dashed midline
+                  if (yCe != null && boxH > 8) {
+                    ctx.strokeStyle = isBull ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)';
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(x1, yCe);
+                    ctx.lineTo(width, yCe);
+                    ctx.stroke();
+                  }
+
+                  ctx.setLineDash([]);
+                  ctx.font = '600 10px "JetBrains Mono", monospace';
+                  ctx.fillStyle = isBull ? '#34D399' : '#FB7185';
+                  ctx.fillText(isBull ? 'FVG+ (CE 50%)' : 'FVG- (CE 50%)', x1 + 6, boxY + 12);
+                }
+              }
+
+              // Helper to render one user drawing
+              const drawShape = (d, isGhost = false) => {
+                ctx.save();
+                if (isGhost) ctx.globalAlpha = 0.72;
+
+                if (d.type === 'hline') {
+                  const y = s.priceToCoordinate(d.p1.price);
+                  if (y != null) {
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(width, y);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+                    ctx.fillRect(8, y - 16, 86, 15);
+                    ctx.fillStyle = '#FBBF24';
+                    ctx.font = '600 10px "JetBrains Mono", monospace';
+                    ctx.fillText(`SR ${d.p1.price.toFixed(decimals)}`, 12, y - 5);
+                  }
+                } else if (d.type === 'trendline' && d.p1 && d.p2) {
+                  const x1 = ts.timeToCoordinate(d.p1.time);
+                  const y1 = s.priceToCoordinate(d.p1.price);
+                  const x2 = ts.timeToCoordinate(d.p2.time);
+                  const y2 = s.priceToCoordinate(d.p2.price);
+                  if (x1 != null && y1 != null && x2 != null && y2 != null) {
+                    ctx.strokeStyle = '#38BDF8';
+                    ctx.lineWidth = 1.75;
+                    ctx.setLineDash(isGhost ? [4, 4] : []);
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#38BDF8';
+                    for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                      ctx.beginPath();
+                      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+                      ctx.fill();
+                    }
+                  }
+                } else if (d.type === 'fib' && d.p1 && d.p2) {
+                  const x1 = ts.timeToCoordinate(d.p1.time);
+                  const x2 = ts.timeToCoordinate(d.p2.time);
+                  const y1 = s.priceToCoordinate(d.p1.price);
+                  const y2 = s.priceToCoordinate(d.p2.price);
+                  if (x1 != null && x2 != null && y1 != null && y2 != null) {
+                    const left = Math.min(x1, x2);
+                    const right = Math.max(x1, x2, left + 90);
+                    const diff = d.p2.price - d.p1.price;
+
+                    // Highlight Golden ICT OTE zone (0.62 - 0.79 retracement from p2 back toward p1)
+                    const p62 = d.p2.price - diff * 0.62;
+                    const p79 = d.p2.price - diff * 0.79;
+                    const y62 = s.priceToCoordinate(p62);
+                    const y79 = s.priceToCoordinate(p79);
+                    if (y62 != null && y79 != null) {
+                      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+                      ctx.fillRect(left, Math.min(y62, y79), right - left, Math.abs(y79 - y62));
+                    }
+
+                    const levels = [
+                      { r: 0, label: '0.0', color: '#64748B' },
+                      { r: 0.5, label: '0.50 EQ', color: '#38BDF8' },
+                      { r: 0.62, label: '0.62 OTE', color: '#F59E0B' },
+                      { r: 0.705, label: '0.705 黃金位', color: '#FBBF24' },
+                      { r: 0.79, label: '0.79 OTE', color: '#F59E0B' },
+                      { r: 1, label: '1.0', color: '#64748B' },
+                    ];
+                    ctx.font = '600 10px "JetBrains Mono", monospace';
+                    for (const lv of levels) {
+                      const p = d.p2.price - diff * lv.r;
+                      const y = s.priceToCoordinate(p);
+                      if (y == null) continue;
+                      ctx.strokeStyle = lv.color;
+                      ctx.lineWidth = lv.r === 0.705 ? 1.5 : 1;
+                      ctx.setLineDash(lv.r === 0 || lv.r === 1 ? [] : [4, 3]);
+                      ctx.beginPath();
+                      ctx.moveTo(left, y);
+                      ctx.lineTo(right, y);
+                      ctx.stroke();
+                      ctx.fillStyle = lv.color;
+                      ctx.fillText(`${lv.label} (${p.toFixed(decimals)})`, left + 4, y - 3);
+                    }
+                  }
+                } else if (d.type === 'rr' && d.p1 && d.p2) {
+                  // p1 = Entry, p2 = Stop Loss -> auto project 2R Take Profit
+                  const x1 = ts.timeToCoordinate(d.p1.time);
+                  const x2 = ts.timeToCoordinate(d.p2.time);
+                  const entry = d.p1.price;
+                  const sl = d.p2.price;
+                  const risk = entry - sl;
+                  if (Math.abs(risk) > 0 && x1 != null && x2 != null) {
+                    const tp = entry + risk * 2;
+                    const yE = s.priceToCoordinate(entry);
+                    const ySL = s.priceToCoordinate(sl);
+                    const yTP = s.priceToCoordinate(tp);
+                    if (yE != null && ySL != null && yTP != null) {
+                      const left = Math.min(x1, x2);
+                      const boxW = Math.max(95, Math.abs(x2 - x1));
+                      // Risk zone (red)
+                      ctx.fillStyle = 'rgba(244, 63, 94, 0.16)';
+                      ctx.fillRect(left, Math.min(yE, ySL), boxW, Math.abs(ySL - yE));
+                      ctx.strokeStyle = 'rgba(244, 63, 94, 0.6)';
+                      ctx.lineWidth = 1;
+                      ctx.strokeRect(left, Math.min(yE, ySL), boxW, Math.abs(ySL - yE));
+
+                      // Reward 2R zone (green)
+                      ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+                      ctx.fillRect(left, Math.min(yE, yTP), boxW, Math.abs(yTP - yE));
+                      ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+                      ctx.strokeRect(left, Math.min(yE, yTP), boxW, Math.abs(yTP - yE));
+
+                      ctx.font = '700 10px "JetBrains Mono", monospace';
+                      ctx.fillStyle = '#34D399';
+                      ctx.fillText(`2R TP ${tp.toFixed(decimals)} (+${Math.abs(risk * 2).toFixed(decimals)})`, left + 5, Math.min(yE, yTP) + 12);
+                      ctx.fillStyle = '#FB7185';
+                      ctx.fillText(`SL ${sl.toFixed(decimals)} (-${Math.abs(risk).toFixed(decimals)})`, left + 5, Math.max(yE, ySL) - 4);
+                    }
+                  }
+                }
+                ctx.restore();
+              };
+
+              for (const d of drawings || []) drawShape(d, false);
+              if (draft) drawShape(draft, true);
+
+              ctx.restore();
+            });
+          },
+        }),
+      },
+    ];
+  }
+}
+
+const TOOLS = [
+  { id: 'pointer', label: '十字游標 / 點圖填限價單', icon: MousePointer2 },
+  { id: 'hline', label: '水平支撐阻力線 (單擊畫線)', icon: Minus },
+  { id: 'trendline', label: '趨勢線 (點兩點連線)', icon: TrendingUp },
+  { id: 'fib', label: 'ICT Fibonacci OTE 尺 (0.62–0.79)', icon: Percent },
+  { id: 'rr', label: '盈虧比測距尺 (點入場 → 點止損，自動畫 2R)', icon: Ruler },
+];
 
 export default function FutuChart({
   bars,
   analysis,
   instrument,
   overlays,
+  keyLevels,
   position,
   pendingOrders,
   sessionTrades,
   colorMode = 'us',
+  timeframeLabel = '1m',
+  enableDrawing = true,
+  resetSignal = 0,
   onPriceClick,
 }) {
   const containerRef = useRef(null);
   const chartRef = useRef(null);
   const seriesRef = useRef({});
   const markersApiRef = useRef(null);
+  const primitiveRef = useRef(null);
   const priceLinesRef = useRef([]);
-  const [hoverInfo, setHoverInfo] = useState(null);
 
-  const upColor = colorMode === 'hk' ? '#F6465D' : '#00C076';
-  const downColor = colorMode === 'hk' ? '#00C076' : '#F6465D';
-  const upAlpha = colorMode === 'hk' ? 'rgba(246, 70, 93, 0.25)' : 'rgba(0, 192, 118, 0.25)';
-  const downAlpha = colorMode === 'hk' ? 'rgba(0, 192, 118, 0.25)' : 'rgba(246, 70, 93, 0.25)';
+  const [hoverInfo, setHoverInfo] = useState(null);
+  const [activeTool, setActiveTool] = useState('pointer');
+  const [drawings, setDrawings] = useState([]);
+  const [draft, setDraft] = useState(null);
+
+  const toolRef = useRef(activeTool);
+  const draftRef = useRef(draft);
+  const onPriceClickRef = useRef(onPriceClick);
+  const barsRef = useRef(bars);
+  toolRef.current = activeTool;
+  draftRef.current = draft;
+  onPriceClickRef.current = onPriceClick;
+  barsRef.current = bars;
+
+  // Clear drawings when session resets
+  useEffect(() => {
+    setDrawings([]);
+    setDraft(null);
+  }, [resetSignal]);
+
+  const upColor = colorMode === 'hk' ? '#F43F5E' : '#10B981';
+  const downColor = colorMode === 'hk' ? '#10B981' : '#F43F5E';
+  const upAlpha = colorMode === 'hk' ? 'rgba(244, 63, 94, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+  const downAlpha = colorMode === 'hk' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.25)';
 
   // Initialize TradingView Lightweight Charts v5 once
   useEffect(() => {
@@ -40,29 +312,29 @@ export default function FutuChart({
     const chart = createChart(el, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#0B0F17' },
+        background: { type: ColorType.Solid, color: '#070A0F' },
         textColor: '#8B9BB4',
         fontFamily: "'JetBrains Mono', 'Inter', monospace",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: 'rgba(139, 155, 180, 0.06)' },
-        horzLines: { color: 'rgba(139, 155, 180, 0.08)' },
+        vertLines: { color: 'rgba(148, 163, 184, 0.05)' },
+        horzLines: { color: 'rgba(148, 163, 184, 0.06)' },
       },
       crosshair: {
         mode: 0,
-        vertLine: { color: 'rgba(255, 122, 26, 0.45)', style: LineStyle.Dashed, labelBackgroundColor: '#1E2A3F' },
-        horzLine: { color: 'rgba(255, 122, 26, 0.45)', style: LineStyle.Dashed, labelBackgroundColor: '#FF7A1A' },
+        vertLine: { color: 'rgba(245, 158, 11, 0.45)', style: LineStyle.Dashed, labelBackgroundColor: '#1E293B' },
+        horzLine: { color: 'rgba(245, 158, 11, 0.45)', style: LineStyle.Dashed, labelBackgroundColor: '#F59E0B' },
       },
       rightPriceScale: {
-        borderColor: '#1E293B',
+        borderColor: '#1A2333',
         scaleMargins: { top: 0.08, bottom: 0.22 },
       },
       timeScale: {
-        borderColor: '#1E293B',
+        borderColor: '#1A2333',
         timeVisible: true,
         secondsVisible: false,
-        rightOffset: 6,
+        rightOffset: 7,
         barSpacing: 9,
       },
     });
@@ -76,6 +348,10 @@ export default function FutuChart({
       wickDownColor: downColor,
     });
 
+    const primitive = new InstitutionalZonesPrimitive();
+    candles.attachPrimitive(primitive);
+    primitiveRef.current = primitive;
+
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
       priceScaleId: '',
@@ -87,7 +363,7 @@ export default function FutuChart({
     });
 
     const ema20 = chart.addSeries(LineSeries, {
-      color: '#FF7A1A',
+      color: '#F59E0B',
       lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -95,7 +371,7 @@ export default function FutuChart({
     });
 
     const vwap = chart.addSeries(LineSeries, {
-      color: '#2997FF',
+      color: '#38BDF8',
       lineWidth: 1.5,
       lineStyle: LineStyle.Dotted,
       priceLineVisible: false,
@@ -104,36 +380,70 @@ export default function FutuChart({
     });
 
     markersApiRef.current = createSeriesMarkers(candles, []);
-
     chartRef.current = chart;
     seriesRef.current = { candles, volume, ema20, vwap };
 
     const handleCrosshair = (param) => {
-      if (!param || !param.time) {
+      if (!param || !param.point) {
         setHoverInfo(null);
         return;
       }
-      const cVal = param.seriesData.get(candles);
-      const vVal = param.seriesData.get(volume);
-      const eVal = param.seriesData.get(ema20);
-      const vwVal = param.seriesData.get(vwap);
-      if (cVal) {
-        setHoverInfo({
-          open: cVal.open,
-          high: cVal.high,
-          low: cVal.low,
-          close: cVal.close,
-          volume: vVal?.value,
-          ema20: eVal?.value,
-          vwap: vwVal?.value,
-        });
+      if (param.time) {
+        const cVal = param.seriesData.get(candles);
+        const vVal = param.seriesData.get(volume);
+        const eVal = param.seriesData.get(ema20);
+        const vwVal = param.seriesData.get(vwap);
+        if (cVal) {
+          setHoverInfo({
+            open: cVal.open,
+            high: cVal.high,
+            low: cVal.low,
+            close: cVal.close,
+            volume: vVal?.value,
+            ema20: eVal?.value,
+            vwap: vwVal?.value,
+          });
+        }
+      }
+      // Update ghost preview for 2-point drawing
+      if (draftRef.current && param.point) {
+        const price = candles.coordinateToPrice(param.point.y);
+        const fallbackTime = barsRef.current?.[barsRef.current.length - 1]?.time;
+        const time = param.time || fallbackTime;
+        if (Number.isFinite(price) && time != null) {
+          setDraft((prev) => (prev ? { ...prev, p2: { time, price } } : null));
+        }
       }
     };
 
     const handleClick = (param) => {
-      if (!param?.point || !onPriceClick) return;
-      const p = candles.coordinateToPrice(param.point.y);
-      if (Number.isFinite(p)) onPriceClick(p);
+      if (!param?.point) return;
+      const price = candles.coordinateToPrice(param.point.y);
+      if (!Number.isFinite(price)) return;
+      const fallbackTime = barsRef.current?.[barsRef.current.length - 1]?.time;
+      const time = param.time || fallbackTime;
+      const tool = toolRef.current;
+
+      if (!enableDrawing || tool === 'pointer') {
+        onPriceClickRef.current?.(price);
+        return;
+      }
+
+      if (tool === 'hline') {
+        setDrawings((prev) => [...prev, { id: `d-${Date.now()}`, type: 'hline', p1: { time, price } }]);
+        setActiveTool('pointer');
+        return;
+      }
+
+      // 2-point tools: trendline, fib, rr
+      if (!draftRef.current) {
+        setDraft({ id: `d-${Date.now()}`, type: tool, p1: { time, price }, p2: { time, price } });
+      } else {
+        const finished = { ...draftRef.current, p2: { time, price } };
+        setDrawings((prev) => [...prev, finished]);
+        setDraft(null);
+        setActiveTool('pointer');
+      }
     };
 
     chart.subscribeCrosshairMove(handleCrosshair);
@@ -146,11 +456,12 @@ export default function FutuChart({
       chartRef.current = null;
       seriesRef.current = {};
       markersApiRef.current = null;
+      primitiveRef.current = null;
       priceLinesRef.current = [];
     };
-  }, []);
+  }, [enableDrawing]);
 
-  // Update Up/Down palette whenever user toggles US (green up) / HK (red up)
+  // Update palette on colorMode switch
   useEffect(() => {
     const { candles } = seriesRef.current;
     if (!candles) return;
@@ -164,7 +475,20 @@ export default function FutuChart({
     });
   }, [upColor, downColor]);
 
-  // Update precision & data on bar updates
+  // Sync custom primitive (Multi-FVG shaded boxes + interactive drawings)
+  useEffect(() => {
+    primitiveRef.current?.setData({
+      fvgs: analysis?.activeFVGs || [],
+      showFvg: !!overlays.fvg,
+      drawings,
+      draft,
+      decimals: instrument.decimals,
+      upColor,
+      downColor,
+    });
+  }, [analysis, overlays.fvg, drawings, draft, instrument.decimals, upColor, downColor]);
+
+  // Sync candles, volume, indicators, markers, and price lines
   useEffect(() => {
     const { candles, volume, ema20, vwap } = seriesRef.current;
     if (!candles || !bars || bars.length === 0) return;
@@ -209,16 +533,26 @@ export default function FutuChart({
       vwap.setData([]);
     }
 
-    // Build markers: Trade fills + Al Brooks H1/H2/L1/L2
     const markers = [];
     if (overlays.barCount && analysis?.counts) {
-      for (const c of analysis.counts.slice(-18)) {
+      for (const c of analysis.counts.slice(-16)) {
         markers.push({
           time: c.time,
           position: c.dir === 'long' ? 'belowBar' : 'aboveBar',
-          color: c.label.endsWith('2') ? (c.dir === 'long' ? '#00C076' : '#F6465D') : '#8B9BB4',
+          color: c.label.endsWith('2') ? (c.dir === 'long' ? '#10B981' : '#F43F5E') : '#94A3B8',
           shape: 'circle',
           text: c.label,
+        });
+      }
+    }
+    if (overlays.liquidity && analysis?.recentMSS?.length) {
+      for (const m of analysis.recentMSS.slice(-3)) {
+        markers.push({
+          time: m.time,
+          position: m.type === 'bull_mss' ? 'belowBar' : 'aboveBar',
+          color: m.type === 'bull_mss' ? '#38BDF8' : '#F59E0B',
+          shape: m.type === 'bull_mss' ? 'arrowUp' : 'arrowDown',
+          text: m.type === 'bull_mss' ? 'MSS↑' : 'MSS↓',
         });
       }
     }
@@ -239,32 +573,48 @@ export default function FutuChart({
           markers.push({
             time: exitBar.time,
             position: t.side === 'long' ? 'aboveBar' : 'belowBar',
-            color: t.netPnl >= 0 ? '#00C076' : '#F6465D',
+            color: t.netPnl >= 0 ? '#10B981' : '#F43F5E',
             shape: 'circle',
             text: `${t.netPnl >= 0 ? '+' : ''}$${t.netPnl.toFixed(0)}`,
           });
         }
       }
     }
-    // Sort markers chronologically by time as required by lightweight-charts
     markers.sort((a, b) => a.time - b.time);
     markersApiRef.current?.setMarkers(markers);
 
-    // Clear and re-add price lines (Position Entry/SL/TP, Pending Orders, Active BSL/SSL, Latest FVG)
     for (const pl of priceLinesRef.current) {
       try { candles.removePriceLine(pl); } catch { /* ignore */ }
     }
     priceLinesRef.current = [];
+    const addPL = (opts) => { priceLinesRef.current.push(candles.createPriceLine(opts)); };
 
-    const addPL = (opts) => {
-      priceLinesRef.current.push(candles.createPriceLine(opts));
-    };
+    // Key Institutional Levels (PDH / PDL / ONH / ONL / NY Open)
+    if (overlays.keyLevels && keyLevels) {
+      const levelDefs = [
+        { p: keyLevels.onh, title: 'ONH 隔夜高', color: 'rgba(148, 163, 184, 0.55)' },
+        { p: keyLevels.onl, title: 'ONL 隔夜低', color: 'rgba(148, 163, 184, 0.55)' },
+        { p: keyLevels.nyOpen, title: 'NY 開盤', color: 'rgba(245, 158, 11, 0.55)' },
+      ];
+      for (const lv of levelDefs) {
+        if (Number.isFinite(lv.p)) {
+          addPL({
+            price: lv.p,
+            color: lv.color,
+            lineWidth: 1,
+            lineStyle: LineStyle.SparseDotted,
+            axisLabelVisible: true,
+            title: lv.title,
+          });
+        }
+      }
+    }
 
     if (overlays.liquidity && analysis?.activeSwings) {
       for (const s of analysis.activeSwings.slice(-3)) {
         addPL({
           price: s.price,
-          color: s.type === 'BSL' ? 'rgba(255, 122, 26, 0.7)' : 'rgba(41, 151, 255, 0.7)',
+          color: s.type === 'BSL' ? 'rgba(245, 158, 11, 0.72)' : 'rgba(56, 189, 248, 0.72)',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -273,32 +623,11 @@ export default function FutuChart({
       }
     }
 
-    if (overlays.fvg && analysis?.activeFVGs?.length) {
-      const latestFVG = analysis.activeFVGs[analysis.activeFVGs.length - 1];
-      const fvgColor = latestFVG.type === 'bull' ? 'rgba(0, 192, 118, 0.65)' : 'rgba(246, 70, 93, 0.65)';
-      addPL({
-        price: latestFVG.top,
-        color: fvgColor,
-        lineWidth: 1,
-        lineStyle: LineStyle.SparseDotted,
-        axisLabelVisible: false,
-        title: latestFVG.type === 'bull' ? 'FVG+ 上緣' : 'FVG- 上緣',
-      });
-      addPL({
-        price: latestFVG.bottom,
-        color: fvgColor,
-        lineWidth: 1,
-        lineStyle: LineStyle.SparseDotted,
-        axisLabelVisible: false,
-        title: latestFVG.type === 'bull' ? 'FVG+ 下緣' : 'FVG- 下緣',
-      });
-    }
-
     if (pendingOrders?.length) {
       for (const ord of pendingOrders) {
         addPL({
           price: ord.price,
-          color: '#FFB800',
+          color: '#FBBF24',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -310,7 +639,7 @@ export default function FutuChart({
     if (position) {
       addPL({
         price: position.entryPrice,
-        color: '#2997FF',
+        color: '#38BDF8',
         lineWidth: 2,
         lineStyle: LineStyle.Solid,
         axisLabelVisible: true,
@@ -319,7 +648,7 @@ export default function FutuChart({
       if (position.sl != null) {
         addPL({
           price: position.sl,
-          color: '#F6465D',
+          color: '#F43F5E',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -329,7 +658,7 @@ export default function FutuChart({
       if (position.tp != null) {
         addPL({
           price: position.tp,
-          color: '#00C076',
+          color: '#10B981',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -337,7 +666,7 @@ export default function FutuChart({
         });
       }
     }
-  }, [bars, analysis, instrument, overlays, position, pendingOrders, sessionTrades, upColor, downColor, upAlpha, downAlpha]);
+  }, [bars, analysis, instrument, overlays, keyLevels, position, pendingOrders, sessionTrades, upColor, downColor, upAlpha, downAlpha]);
 
   const lastBar = bars?.[bars.length - 1];
   const lastIdx = (bars?.length || 1) - 1;
@@ -354,8 +683,60 @@ export default function FutuChart({
 
   return (
     <div className="futu-chart-wrapper">
+      {/* TradingView-style Floating Vertical Drawing Toolbar (with Radix Tooltips) */}
+      {enableDrawing && (
+        <Tooltip.Provider delayDuration={180}>
+          <div className="chart-draw-rail" aria-label="圖表畫線工具">
+            {TOOLS.map((t) => {
+              const Icon = t.icon;
+              const isAct = activeTool === t.id;
+              return (
+                <Tooltip.Root key={t.id}>
+                  <Tooltip.Trigger asChild>
+                    <button
+                      type="button"
+                      className={`draw-tool-btn ${isAct ? 'active' : ''}`}
+                      onClick={() => { setActiveTool(t.id); setDraft(null); }}
+                      aria-label={t.label}
+                    >
+                      <Icon size={14} />
+                    </button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Portal>
+                    <Tooltip.Content side="right" sideOffset={8} className="radix-tooltip">
+                      {t.label}
+                    </Tooltip.Content>
+                  </Tooltip.Portal>
+                </Tooltip.Root>
+              );
+            })}
+
+            {drawings.length > 0 && (
+              <Tooltip.Root>
+                <Tooltip.Trigger asChild>
+                  <button
+                    type="button"
+                    className="draw-tool-btn draw-tool-clear"
+                    onClick={() => { setDrawings([]); setDraft(null); }}
+                    aria-label="清除全部畫線"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </Tooltip.Trigger>
+                <Tooltip.Portal>
+                  <Tooltip.Content side="right" sideOffset={8} className="radix-tooltip">
+                    清除全部畫線 ({drawings.length})
+                  </Tooltip.Content>
+                </Tooltip.Portal>
+              </Tooltip.Root>
+            )}
+          </div>
+        </Tooltip.Provider>
+      )}
+
       {shown && (
-        <div className="chart-ohlc-hud mono">
+        <div className={`chart-ohlc-hud mono ${enableDrawing ? 'with-rail' : ''}`}>
+          <span className="hud-tf-tag">{timeframeLabel}</span>
           <span className="hud-sym">{instrument.code}</span>
           <span>開 <b>{shown.open.toFixed(d)}</b></span>
           <span>高 <b>{shown.high.toFixed(d)}</b></span>
@@ -363,19 +744,27 @@ export default function FutuChart({
           <span className={shown.close >= shown.open ? 'c-up' : 'c-down'}>
             收 <b>{shown.close.toFixed(d)}</b>
           </span>
-          {shown.volume != null && <span>量 <b>{Math.round(shown.volume)}</b></span>}
           {overlays.ema20 && shown.ema20 != null && (
             <span className="hud-ema">EMA20 {shown.ema20.toFixed(d)}</span>
           )}
           {overlays.vwap && shown.vwap != null && (
             <span className="hud-vwap">VWAP {shown.vwap.toFixed(d)}</span>
           )}
-          {analysis?.barTypes?.[lastIdx] && (
-            <span className="hud-type">{analysis.barTypes[lastIdx].label}</span>
+          {analysis?.latestAtr > 0 && (
+            <span className="hud-atr">ATR {analysis.latestAtr.toFixed(d)}</span>
+          )}
+          {activeTool !== 'pointer' && (
+            <span className="hud-draw-hint">
+              {draft ? '請點擊第 2 點完成畫線' : activeTool === 'hline' ? '點擊圖表放置水平線' : '點擊圖表決定第 1 個錨點'}
+            </span>
           )}
         </div>
       )}
-      <div ref={containerRef} className="chart-canvas-host" />
+
+      <div
+        ref={containerRef}
+        className={`chart-canvas-host ${activeTool !== 'pointer' ? 'crosshair-draw' : ''}`}
+      />
     </div>
   );
 }

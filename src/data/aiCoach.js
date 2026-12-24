@@ -42,6 +42,12 @@ export const Storage = {
       riskPct: 0.5,
       autoTagOnClose: true,
       colorMode: 'us', // 'us' = green up / red down, 'hk' = red up / green down
+      realisticExecution: true, // 1-tick spread + realistic stop slippage + FIFO trade-through limit
+      slippageTicks: 1,
+      tradeThroughLimit: true,
+      dailyLossLimit: 1000,
+      trailingMaxDD: 2000,
+      propProfitTarget: 3000,
       apiEndpoint: '',
       apiKey: '',
     }),
@@ -150,7 +156,13 @@ export function buildTagValidation(trades) {
   const fin = (m) =>
     Array.from(m.values())
       .filter((r) => r.count > 0)
-      .map((r) => ({ ...r, winRate: Number(((r.wins / r.count) * 100).toFixed(1)), avgR: Number((r.sumR / r.count).toFixed(2)), netPnl: Number(r.netPnl.toFixed(2)) }))
+      .map((r) => ({
+        ...r,
+        winRate: Number(((r.wins / r.count) * 100).toFixed(1)),
+        avgR: Number((r.sumR / r.count).toFixed(2)),
+        netPnl: Number(r.netPnl.toFixed(2)),
+        sampleStatus: r.count >= 20 ? 'validated' : r.count >= 10 ? 'building' : 'low',
+      }))
       .sort((a, b) => b.netPnl - a.netPnl);
 
   return { byEntry: fin(entryMap), byExit: fin(exitMap) };

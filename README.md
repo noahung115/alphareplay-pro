@@ -1,42 +1,43 @@
-# AlphaReplay Pro · 富途級 MES 期貨與美股 Daytrade 實戰訓練平台
+# AlphaReplay Pro · 機構級 MES 期貨與美股 Daytrade 實戰訓練終端
 
-專為香港及華語日內交易者打造的互動式實戰訓練 Web App，結合 **Al Brooks 價格行為學**、**ICT 2022 / Silver Bullet 聰明錢概念**、**富途牛牛式 LV2 五檔盤口與逐筆成交**，以及 **AI 進出理由復盤驗證中心**。
+專為香港及華語日內交易者打造的互動式實戰訓練 Web App，整合 **現代價格行為學（Price Action）**、**機構流動性結構（SMC / 黃金窗口戰法）**、**可拖拽多週期 MTF 模擬終端**、**Prop Firm 50K 考核風控**，以及 **AI 進出理由復盤驗證中心**。
 
-## 核心功能模組
+## 核心功能（v2.0 機構級升級）
 
 1. **主選單大廳（Home Hub）**
-   - 三大主入口：**教學區**、**模擬交易**、**我的策略**
-   - 支援 **富途特色一鍵切換「綠升紅跌（美股）」⇄「紅升綠跌（港股傳統）」**
-   - 6 大高流動性品種快速行情條（`MES`、`MNQ`、`ES`、`SPY`、`NVDA`、`QQQ`）與香港夏/冬令美盤時段提醒
-2. **模擬交易（Futu-Grade Trading Terminal）**
-   - **TradingView `lightweight-charts` v5** 專業 K 線圖（支援 20 EMA、VWAP、成交量、BSL/SSL 流動性、FVG 缺口、Al Brooks H1/H2/L1/L2、成交標記與點擊圖表填價）
-   - **LV2 五檔深度擺盤 ＋ 委比買賣盤力量條 ＋ 逐筆成交明細（Time & Sales）＋ AI 盤勢雷達**
-   - 支援 **市價單 / 限價單（Limit）/ 條件單（Stop）**、5m / 10m / 半小時 / 1 小時隨機盲測、6 大經典重構劇本、自訂 TradingView / Databento OHLC CSV 匯入
-   - 底部 4 分頁帳戶工作區：**當前持倉**、**掛單委託**、**當日成交**、**帳戶資金與風控**
+   - 三大主入口：**教學區**、**模擬交易**、**我的策略** ＋ 三大專業快啟模式（Prop 50K 考核 / 5m+1m 雙週期 / 純裸 K 盲測）
+   - 支援 **一鍵切換「綠升紅跌（美股）」⇄「紅升綠跌（港股傳統）」**
+   - 內建 **`⌘K / Ctrl+K` 全站指令面板**（由 `cmdk` 驅動）快速切換品種、劇本與模式
+2. **機構級模擬交易終端（Trading Terminal）**
+   - **可自由拖拽調整寬度**的多欄佈局（由 `react-resizable-panels` 驅動）
+   - **TradingView `lightweight-charts` v5** 互動 K 線：
+     - 原生自訂 Series Primitive 渲染 **多層半透明 FVG 陰影區 ＋ 50% CE 中軸線**
+     - 左側浮動**畫線工具列**：水平支撐阻力線、趨勢線、ICT Fibonacci OTE（0.62–0.705–0.79 黃金區）與 1:2R 盈虧比尺
+     - **雙週期 MTF（5m 大局 ＋ 1m 執行圖）**零未來數據洩漏同步回放
+     - **純裸 K 盲測模式**一鍵關閉所有輔助圖層
+   - **擬真撮合與風控引擎**：11 種波動率叢聚市場結構 ＋ 自動辨識週期之歷史 CSV 匯入、1 Tick 點差、可調止損滑價、FIFO 限價穿價撮合、保證金檢查、**Prop Firm 50K 考核 HUD（-$1,000 日虧強制鎖倉 / -$2,000 追蹤回撤）**、開倉後即時修改 SL/TP 與 ATR 追蹤止損
+   - **關鍵價位與結構雷達**：PDH / PDL / ONH / ONL / NY Open / Midnight Open / RTH 錨定 VWAP / ATR(14) / MSS 位移偵測
 3. **教學區（Academy）**
-   - **免費影片課程**：4 大主題 9 堂繁中深度課程、向量圖解、YouTube / MP4 影片插槽、拍攝腳本大綱、隨堂測驗與一鍵載入模擬盤實戰
-   - **雙流派實戰字典**：可搜尋篩選的 Al Brooks × ICT 核心術語表
-   - **MES 風控與時區工具**：科學倉位風險計算機 ＋ 夏/冬令香港時間 ↔ 美東 Kill Zones 對照
+   - 4 大主題 9 堂繁中系統課程、結構圖解、YouTube / MP4 影片插槽、隨堂測驗、雙流派速查字典與 MES 風控／香港時區工具
 4. **我的策略（My Strategies & AI Validation）**
-   - **我的策略庫（Playbook）**：內建 4 套權威劇本 ＋ 自訂新增策略，即時歸因統計勝率、平均 R 與淨盈虧
-   - **AI 數據驗證**：Recharts 累積淨值曲線、按進場/出場理由勝率驗證圖表與「戒除情緒漏水點」AI 試算
-   - **完整交易日誌**與 CSV 匯出
+   - 個人交易劇本庫（Playbook）、Recharts 淨值曲線、進出場理由期望值驗證（含統計樣本信度警示）、完整交易日誌 CSV 匯出，以及一鍵下載高解析 **PNG 戰績分享卡**（`html-to-image`）
 
-## 附帶教學文件
+## 採用的 GitHub 開源 UI 與圖表套件
 
-- [docs/curriculum_and_filming_guide.md](docs/curriculum_and_filming_guide.md) — Al Brooks × ICT 雙流派教學總綱與 9 集 YouTube 拍片藍圖
+- [`tradingview/lightweight-charts`](https://github.com/tradingview/lightweight-charts) v5 — 金融級 HTML5 Canvas K 線與 Custom Series Primitive
+- [`bvaughn/react-resizable-panels`](https://github.com/bvaughn/react-resizable-panels) v4 — 機構終端拖拽式分欄佈局
+- [`pacocoursey/cmdk`](https://github.com/pacocoursey/cmdk) — `⌘K` 全站指令面板
+- [`emilkowalski/sonner`](https://github.com/emilkowalski/sonner) — 堆疊式交易成交通知 Toast
+- [`motiondivision/motion`](https://github.com/motiondivision/motion) — 共享元素導覽動畫與微互動
+- [`radix-ui/primitives`](https://github.com/radix-ui/primitives) (`@radix-ui/react-tooltip`) — 無障礙工具提示元件
+- [`bubkoo/html-to-image`](https://github.com/bubkoo/html-to-image) — 復盤戰績分享卡 PNG 匯出
 
-## 本地開發與部署
+## 本地開發與建置
 
 ```bash
 npm install
 npm run dev
-```
-
-建置生產版本（可直接連接 **Vercel** 或 **Cloudflare Pages** 一鍵免費部署）：
-
-```bash
 npm run build
 ```
 
-> **免責聲明**：本專案僅作交易教學、歷史模擬與紀律復盤研究用途，不構成任何證券、期貨或金融產品投資建議。
+> **免責聲明**：本專案僅供教育、模擬練習與數據紀錄用途，不構成任何證券、期貨或衍生品投資建議。

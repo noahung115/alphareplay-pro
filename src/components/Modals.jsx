@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { X, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { X, Sparkles, Share2, ShieldAlert, Check } from 'lucide-react';
+import { toPng } from 'html-to-image';
 import { ENTRY_REASONS, EXIT_REASONS } from '../data/curriculum';
 import { generateSessionReview, askExternalAICoach } from '../data/aiCoach';
 
-export function ReviewModal({ mode, playbooks, settings, onClose, onSave }) {
-  // mode: { type: 'single'|'session', trades: [...], durationMinutes?, scenario?, symbol? }
+export function ReviewModal({ mode, playbooks, settings, onClose, onSave, onToast }) {
   const [drafts, setDrafts] = useState(() => (mode?.trades || []).map((t) => ({ ...t })));
   const [llmText, setLlmText] = useState('');
   const [llmLoading, setLlmLoading] = useState(false);
+  const [exportingCard, setExportingCard] = useState(false);
+  const [exportedDone, setExportedDone] = useState(false);
+  const shareCardRef = useRef(null);
 
   if (!mode) return null;
 
@@ -34,6 +37,29 @@ export function ReviewModal({ mode, playbooks, settings, onClose, onSave }) {
     setDrafts((prev) => prev.map((t, i) => (i === idx ? { ...t, [field]: value } : t)));
   };
 
+  const handleExportShareCard = async () => {
+    if (!shareCardRef.current) return;
+    setExportingCard(true);
+    try {
+      const dataUrl = await toPng(shareCardRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: '#0A0F18',
+      });
+      const link = document.createElement('a');
+      link.download = `alphareplay-scorecard-${mode.symbol || 'MES'}-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = dataUrl;
+      link.click();
+      setExportedDone(true);
+      onToast?.('已匯出高解析戰績分享卡 (PNG)，可直接分享至 Threads / IG / Discord！', 'success');
+      setTimeout(() => setExportedDone(false), 2600);
+    } catch {
+      onToast?.('匯出分享卡失敗，請重試', 'error');
+    } finally {
+      setExportingCard(false);
+    }
+  };
+
   const handleAskLLM = async () => {
     if (!settings?.apiEndpoint || !settings?.apiKey) {
       setLlmText('尚未設定 LLM API Key。請先點右上角「設定」填入 OpenAI 相容 API Endpoint 與 Key。');
@@ -56,8 +82,8 @@ export function ReviewModal({ mode, playbooks, settings, onClose, onSave }) {
       <div className="modal-box modal-wide">
         <div className="modal-head">
           <div>
-            <h2>{isSession ? `AI 本場總結報告（${mode.durationMinutes} 分鐘測驗）` : 'AI 單筆復盤與進出理由標籤'}</h2>
-            <p className="muted-xs">AI 已按當下圖表結構（EMA / FVG / 流動性）預選標籤，請核對或補充以驗證策略真實勝率。</p>
+            <h2>{isSession ? `AI 本場復盤總結（${mode.durationMinutes} 分鐘測驗）` : 'AI 單筆復盤與進出理由歸因'}</h2>
+            <p className="muted-xs">系統已依進場當下結構（EMA / FVG / 流動性）預選標籤，請核對或補充以建立真實期望值資料庫。</p>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="關閉"><X size={16} /></button>
         </div>
@@ -65,14 +91,50 @@ export function ReviewModal({ mode, playbooks, settings, onClose, onSave }) {
         <div className="modal-scroll">
           {isSession && review && (
             <>
-              <div className="review-score-banner">
-                <div className={`grade-chip ${review.grade.startsWith('A') ? 'g-good' : review.grade === 'D' ? 'g-bad' : ''}`}>
-                  {review.grade}
+              {/* Exportable High-Res Share Card */}
+              <div ref={shareCardRef} className="share-scorecard">
+                <div className="share-card-top">
+                  <div className="share-brand">
+                    <strong>AlphaReplay PRO</strong>
+                    <span>{mode.symbol || 'MES'} · {mode.durationMinutes}m 盲測戰報</span>
+                  </div>
+                  {mode.propFirmMode && (
+                    <span className={`prop-status-badge ${mode.dailyLocked ? 'bad' : 'pass'}`}>
+                      {mode.dailyLocked ? 'PROP 考核風控觸發' : 'PROP 50K 考核模式'}
+                    </span>
+                  )}
                 </div>
-                <div>
-                  <div className="review-headline">{review.headline}</div>
-                  <div className="muted-xs">{review.summary}</div>
+
+                <div className="review-score-banner">
+                  <div className={`grade-chip ${review.grade.startsWith('A') ? 'g-good' : review.grade === 'D' ? 'g-bad' : ''}`}>
+                    {review.grade}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div className="review-headline">{review.headline}</div>
+                    <div className="muted-xs">{review.summary}</div>
+                  </div>
+                  <div className="share-disc-badge mono">
+                    <span>紀律分</span>
+                    <strong>{review.metrics.disciplineScore}</strong>
+                  </div>
                 </div>
+
+                <div className="share-card-foot mono">
+                  <span>劇本：{mode.scenario?.revealTitle || '隨機結構盲測'}</span>
+                  <span>僅供教學模擬 · 非投資建議</span>
+                </div>
+              </div>
+
+              <div className="share-actions-row">
+                <button
+                  type="button"
+                  className="btn-ghost-border"
+                  onClick={handleExportShareCard}
+                  disabled={exportingCard}
+                >
+                  {exportedDone ? <Check size={13} className="c-up" /> : <Share2 size={13} />}
+                  {exportingCard ? '匯出中...' : exportedDone ? '已下載 PNG 戰報卡' : '下載戰績分享卡 (PNG)'}
+                </button>
               </div>
 
               {mode.scenario?.revealLesson && (
@@ -169,7 +231,7 @@ export function ReviewModal({ mode, playbooks, settings, onClose, onSave }) {
                 type="text"
                 className="field-dark"
                 style={{ marginTop: 10 }}
-                placeholder="選填復盤筆記（例如：等 20 EMA 回踩才進場，紀律滿分）"
+                placeholder="選填復盤筆記（例如：等 5m 確認趨勢再於 1m 回踩 FVG 進場）"
                 value={t.note || ''}
                 onChange={(e) => updateField(idx, 'note', e.target.value)}
               />
@@ -194,12 +256,12 @@ export function SettingsModal({ open, settings, onClose, onSave }) {
     <div className="modal-overlay" role="dialog" aria-modal="true">
       <div className="modal-box">
         <div className="modal-head">
-          <h2>交易介面與模擬帳戶設定</h2>
+          <h2>交易介面、擬真撮合與考核風控設定</h2>
           <button className="icon-btn" onClick={onClose} aria-label="關閉"><X size={16} /></button>
         </div>
         <div className="modal-scroll">
           <div className="ticket-row">
-            <label className="t-label">漲跌配色風格（富途牛牛特色切換）</label>
+            <label className="t-label">漲跌視覺配色風格</label>
             <div className="seg-pills seg-full">
               <button type="button" className={`seg-pill ${form.colorMode === 'us' ? 'active' : ''}`} onClick={() => setForm({ ...form, colorMode: 'us' })}>
                 美股模式（綠升紅跌）
@@ -210,14 +272,38 @@ export function SettingsModal({ open, settings, onClose, onSave }) {
             </div>
           </div>
 
-          <div className="ticket-row">
-            <label className="t-label">模擬初始資金 (USD)</label>
-            <input type="number" className="field-dark mono" step={1000} min={1000} value={form.startingEquity} onChange={(e) => setForm({ ...form, startingEquity: Number(e.target.value) || 50000 })} />
+          <div className="ticket-sltp" style={{ marginBottom: 12 }}>
+            <div>
+              <label className="t-label">模擬初始資金 (USD)</label>
+              <input type="number" className="field-dark mono" step={1000} min={1000} value={form.startingEquity} onChange={(e) => setForm({ ...form, startingEquity: Number(e.target.value) || 50000 })} />
+            </div>
+            <div>
+              <label className="t-label">自動風控風險 (%)</label>
+              <input type="number" className="field-dark mono" step={0.1} min={0.1} max={5} value={form.riskPct} onChange={(e) => setForm({ ...form, riskPct: Number(e.target.value) || 0.5 })} />
+            </div>
           </div>
 
-          <div className="ticket-row">
-            <label className="t-label">自動風控預設風險 (%)</label>
-            <input type="number" className="field-dark mono" step={0.1} min={0.1} max={5} value={form.riskPct} onChange={(e) => setForm({ ...form, riskPct: Number(e.target.value) || 0.5 })} />
+          <hr className="soft-hr" />
+          <div className="settings-section-title"><ShieldAlert size={13} /> 實盤撮合與 Prop Firm 考核參數</div>
+
+          <label className="check-label">
+            <input type="checkbox" checked={form.realisticExecution !== false} onChange={(e) => setForm({ ...form, realisticExecution: e.target.checked })} />
+            開啟擬真撮合（市價買賣含 1 Tick 點差 ＋ 止損滑價）
+          </label>
+          <label className="check-label">
+            <input type="checkbox" checked={form.tradeThroughLimit !== false} onChange={(e) => setForm({ ...form, tradeThroughLimit: e.target.checked })} />
+            FIFO 限價單須「穿價 1 Tick」成交（避免 FVG 觸價假勝率）
+          </label>
+
+          <div className="ticket-sltp" style={{ marginBottom: 10 }}>
+            <div>
+              <label className="t-label">止損滑價 (Ticks)</label>
+              <input type="number" className="field-dark mono" min={0} max={5} value={form.slippageTicks ?? 1} onChange={(e) => setForm({ ...form, slippageTicks: Math.max(0, Number(e.target.value) || 0) })} />
+            </div>
+            <div>
+              <label className="t-label">50K 日虧損鎖倉 (USD)</label>
+              <input type="number" className="field-dark mono" step={100} min={200} value={form.dailyLossLimit ?? 1000} onChange={(e) => setForm({ ...form, dailyLossLimit: Number(e.target.value) || 1000 })} />
+            </div>
           </div>
 
           <label className="check-label">
