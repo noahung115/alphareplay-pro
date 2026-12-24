@@ -333,6 +333,13 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
           </div>
         </div>
 
+        {/* Inline Plain-Language Chart Legend (BSL / SSL / Auto FVG Box) */}
+        <div className="drill-legend-strip">
+          <span><b className="c-orange">BSL 買方流動性</b>＝前高空單止損區</span>
+          <span><b className="c-blue">SSL 賣方流動性</b>＝前低多單止損區</span>
+          <span><b className="c-up">綠/紅半透明方塊</b>＝自動偵測 FVG 缺口（活躍：{analysis.activeFVGs.length} 個）</span>
+        </div>
+
         {/* Clean High-Impact Chart Canvas */}
         <div className="drill-chart-box">
           <FutuChart

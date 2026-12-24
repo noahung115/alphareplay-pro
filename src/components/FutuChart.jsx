@@ -74,7 +74,7 @@ class InstitutionalZonesPrimitive {
 
               ctx.save();
 
-              // 1. Shaded Multi-FVG boxes + 50% CE dashed line
+              // 1. Shaded Multi-FVG translucent boxes + 50% CE dashed line
               if (showFvg && fvgs?.length) {
                 for (const f of fvgs) {
                   const yTop = s.priceToCoordinate(f.top);
@@ -83,21 +83,21 @@ class InstitutionalZonesPrimitive {
                   if (yTop == null || yBot == null) continue;
                   const xRaw = ts.timeToCoordinate(f.startTime);
                   const x1 = xRaw != null ? Math.max(0, xRaw) : 0;
-                  const boxH = Math.max(2, Math.abs(yBot - yTop));
+                  const boxH = Math.max(4, Math.abs(yBot - yTop));
                   const boxY = Math.min(yTop, yBot);
                   const isBull = f.type === 'bull';
 
-                  ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.13)' : 'rgba(244, 63, 94, 0.13)';
-                  ctx.fillRect(x1, boxY, Math.max(10, width - x1), boxH);
+                  ctx.fillStyle = isBull ? 'rgba(16, 185, 129, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+                  ctx.fillRect(x1, boxY, Math.max(14, width - x1), boxH);
 
-                  ctx.strokeStyle = isBull ? 'rgba(16, 185, 129, 0.42)' : 'rgba(244, 63, 94, 0.42)';
-                  ctx.lineWidth = 1;
+                  ctx.strokeStyle = isBull ? 'rgba(52, 211, 153, 0.68)' : 'rgba(251, 113, 133, 0.68)';
+                  ctx.lineWidth = 1.2;
                   ctx.setLineDash([]);
-                  ctx.strokeRect(x1, boxY, Math.max(10, width - x1), boxH);
+                  ctx.strokeRect(x1, boxY, Math.max(14, width - x1), boxH);
 
                   // 50% Consequent Encroachment (CE) dashed midline
                   if (yCe != null && boxH > 8) {
-                    ctx.strokeStyle = isBull ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)';
+                    ctx.strokeStyle = isBull ? 'rgba(52, 211, 153, 0.65)' : 'rgba(251, 113, 133, 0.65)';
                     ctx.setLineDash([4, 4]);
                     ctx.beginPath();
                     ctx.moveTo(x1, yCe);
@@ -106,9 +106,10 @@ class InstitutionalZonesPrimitive {
                   }
 
                   ctx.setLineDash([]);
-                  ctx.font = '600 10px "JetBrains Mono", monospace';
-                  ctx.fillStyle = isBull ? '#34D399' : '#FB7185';
-                  ctx.fillText(isBull ? 'FVG+ (CE 50%)' : 'FVG- (CE 50%)', x1 + 6, boxY + 12);
+                  ctx.font = '700 10px "JetBrains Mono", monospace';
+                  ctx.fillStyle = isBull ? '#6EE7B7' : '#FDA4AF';
+                  const tagText = isBull ? 'FVG+ 看漲缺口 (CE 50%)' : 'FVG- 看空缺口 (CE 50%)';
+                  ctx.fillText(tagText, x1 + 6, boxH >= 16 ? boxY + 12 : boxY - 3);
                 }
               }
 

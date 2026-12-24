@@ -860,7 +860,7 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
     const midRange = b2.high - b2.low;
     if (midRange <= 0) continue;
 
-    if (b3.low > b1.high && b3.low - b1.high >= midRange * 0.14) {
+    if (b3.low > b1.high && b3.low - b1.high >= midRange * 0.08) {
       const top = b3.low;
       const bottom = b1.high;
       const ce = (top + bottom) / 2;
@@ -870,11 +870,10 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
       for (let j = i + 1; j < n; j++) {
         if (bars[j].low <= ce) ceTouched = true;
         if (bars[j].close < bottom) { inversed = true; mitigated = true; break; }
-        if (bars[j].low <= bottom) { mitigated = true; break; }
       }
       fvgs.push({ type: 'bull', startIdx: i - 1, startTime: b2.time, top, bottom, ce, ceTouched, mitigated, inversed });
     }
-    if (b1.low > b3.high && b1.low - b3.high >= midRange * 0.14) {
+    if (b1.low > b3.high && b1.low - b3.high >= midRange * 0.08) {
       const top = b1.low;
       const bottom = b3.high;
       const ce = (top + bottom) / 2;
@@ -884,7 +883,6 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
       for (let j = i + 1; j < n; j++) {
         if (bars[j].high >= ce) ceTouched = true;
         if (bars[j].close > top) { inversed = true; mitigated = true; break; }
-        if (bars[j].high >= top) { mitigated = true; break; }
       }
       fvgs.push({ type: 'bear', startIdx: i - 1, startTime: b2.time, top, bottom, ce, ceTouched, mitigated, inversed });
     }

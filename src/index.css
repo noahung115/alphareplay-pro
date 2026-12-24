@@ -1812,3 +1812,16 @@ button {
   background: rgba(245, 158, 11, 0.18);
   transform: translateY(-1px);
 }
+
+.drill-legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  background: rgba(7, 10, 15, 0.72);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.drill-legend-strip b { font-weight: 700; }

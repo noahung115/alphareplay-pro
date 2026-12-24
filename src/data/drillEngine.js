@@ -193,11 +193,12 @@ export function generateFlashDrill(preferredId = null) {
       const nyMin = pattern.startMin + cursor;
       const utcTime = Math.floor(baseDayEpoch + nyMin * 60);
       const open = roundToTick(price + (Math.random() - 0.5) * 0.25, tick);
-      const body = (ph.drift * 0.55 + gaussian() * 0.34) * volScale * ph.vol;
+      const body = (ph.drift * 0.60 + gaussian() * 0.30) * volScale * ph.vol;
       const close = roundToTick(open + body, tick);
       const bodyHi = Math.max(open, close);
       const bodyLo = Math.min(open, close);
-      const wickMult = pattern.expectedAction === 'wait' ? 0.95 : 0.42;
+      const isDisplacement = Math.abs(ph.drift) >= 0.85;
+      const wickMult = pattern.expectedAction === 'wait' ? 0.95 : isDisplacement ? 0.16 : 0.36;
       const high = roundToTick(bodyHi + Math.abs(gaussian()) * volScale * ph.vol * wickMult, tick);
       const low = roundToTick(bodyLo - Math.abs(gaussian()) * volScale * ph.vol * wickMult, tick);
       const volume = Math.round(900 + Math.abs(high - low) * 520 + Math.random() * 450);
