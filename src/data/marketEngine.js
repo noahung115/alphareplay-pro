@@ -807,10 +807,14 @@ export function buildOrderBookAndTape(bar, instrument, seedOffset = 0) {
  */
 export function analyzeVisibleBars(bars, anchorIdx = 0) {
   const n = bars.length;
+  const ema9 = new Array(n).fill(null);
   const ema20 = new Array(n).fill(null);
+  const ema21 = new Array(n).fill(null);
   const vwap = new Array(n).fill(null);
   const atr14 = new Array(n).fill(null);
-  const k = 2 / (20 + 1);
+  const k9 = 2 / (9 + 1);
+  const k20 = 2 / (20 + 1);
+  const k21 = 2 / (21 + 1);
 
   let cumPV = 0;
   let cumV = 0;
@@ -818,7 +822,9 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
 
   for (let i = 0; i < n; i++) {
     const b = bars[i];
-    ema20[i] = i === 0 ? b.close : b.close * k + ema20[i - 1] * (1 - k);
+    ema9[i] = i === 0 ? b.close : b.close * k9 + ema9[i - 1] * (1 - k9);
+    ema20[i] = i === 0 ? b.close : b.close * k20 + ema20[i - 1] * (1 - k20);
+    ema21[i] = i === 0 ? b.close : b.close * k21 + ema21[i - 1] * (1 - k21);
 
     // Reset VWAP cleanly at RTH session open anchorIdx
     if (i === anchorIdx) {
@@ -994,7 +1000,9 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
   }
 
   return {
+    ema9,
     ema20,
+    ema21,
     vwap,
     atr14,
     latestAtr: atr14[n - 1] || 0,

@@ -491,6 +491,14 @@ export default function FutuChart({
       scaleMargins: { top: 0.82, bottom: 0 },
     });
 
+    const ema9 = chart.addSeries(LineSeries, {
+      color: '#22D3EE',
+      lineWidth: 1.5,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
+
     const ema20 = chart.addSeries(LineSeries, {
       color: '#F59E0B',
       lineWidth: 2,
@@ -499,9 +507,17 @@ export default function FutuChart({
       crosshairMarkerVisible: false,
     });
 
+    const ema21 = chart.addSeries(LineSeries, {
+      color: '#FB923C',
+      lineWidth: 1.5,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+    });
+
     const vwap = chart.addSeries(LineSeries, {
       color: '#38BDF8',
-      lineWidth: 1.5,
+      lineWidth: 1.6,
       lineStyle: LineStyle.Dotted,
       priceLineVisible: false,
       lastValueVisible: false,
@@ -510,7 +526,7 @@ export default function FutuChart({
 
     markersApiRef.current = createSeriesMarkers(candles, []);
     chartRef.current = chart;
-    seriesRef.current = { candles, volume, ema20, vwap };
+    seriesRef.current = { candles, volume, ema9, ema20, ema21, vwap };
 
     const handleCrosshair = (param) => {
       if (!param || !param.point) {
@@ -520,7 +536,9 @@ export default function FutuChart({
       if (param.time) {
         const cVal = param.seriesData.get(candles);
         const vVal = param.seriesData.get(volume);
+        const e9Val = param.seriesData.get(ema9);
         const eVal = param.seriesData.get(ema20);
+        const e21Val = param.seriesData.get(ema21);
         const vwVal = param.seriesData.get(vwap);
         if (cVal) {
           setHoverInfo({
@@ -529,7 +547,9 @@ export default function FutuChart({
             low: cVal.low,
             close: cVal.close,
             volume: vVal?.value,
+            ema9: e9Val?.value,
             ema20: eVal?.value,
+            ema21: e21Val?.value,
             vwap: vwVal?.value,
           });
         }
@@ -661,7 +681,7 @@ export default function FutuChart({
 
   // Sync candles, volume, indicators, markers, and price lines
   useEffect(() => {
-    const { candles, volume, ema20, vwap } = seriesRef.current;
+    const { candles, volume, ema9, ema20, ema21, vwap } = seriesRef.current;
     if (!candles || !bars || bars.length === 0) return;
 
     candles.applyOptions({
@@ -693,12 +713,28 @@ export default function FutuChart({
       volume.setData([]);
     }
 
+    if (overlays.ema9 && analysis?.ema9) {
+      ema9.setData(
+        bars.map((b, i) => ({ time: b.time, value: analysis.ema9[i] })).filter((x) => x.value != null)
+      );
+    } else {
+      ema9.setData([]);
+    }
+
     if (overlays.ema20 && analysis?.ema20) {
       ema20.setData(
         bars.map((b, i) => ({ time: b.time, value: analysis.ema20[i] })).filter((x) => x.value != null)
       );
     } else {
       ema20.setData([]);
+    }
+
+    if (overlays.ema21 && analysis?.ema21) {
+      ema21.setData(
+        bars.map((b, i) => ({ time: b.time, value: analysis.ema21[i] })).filter((x) => x.value != null)
+      );
+    } else {
+      ema21.setData([]);
     }
 
     if (overlays.vwap && analysis?.vwap) {
@@ -808,7 +844,9 @@ export default function FutuChart({
     low: lastBar.low,
     close: lastBar.close,
     volume: lastBar.volume,
+    ema9: analysis?.ema9?.[lastIdx],
     ema20: analysis?.ema20?.[lastIdx],
+    ema21: analysis?.ema21?.[lastIdx],
     vwap: analysis?.vwap?.[lastIdx],
   } : null);
   const d = instrument.decimals;
@@ -876,8 +914,14 @@ export default function FutuChart({
           <span className={shown.close >= shown.open ? 'c-up' : 'c-down'}>
             收 <b>{shown.close.toFixed(d)}</b>
           </span>
+          {overlays.ema9 && shown.ema9 != null && (
+            <span className="hud-ema9">EMA9 {shown.ema9.toFixed(d)}</span>
+          )}
           {overlays.ema20 && shown.ema20 != null && (
             <span className="hud-ema">EMA20 {shown.ema20.toFixed(d)}</span>
+          )}
+          {overlays.ema21 && shown.ema21 != null && (
+            <span className="hud-ema21">EMA21 {shown.ema21.toFixed(d)}</span>
           )}
           {overlays.vwap && shown.vwap != null && (
             <span className="hud-vwap">VWAP {shown.vwap.toFixed(d)}</span>

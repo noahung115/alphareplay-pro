@@ -10,19 +10,39 @@ import {
   XCircle,
   Sparkles,
   Flame,
-  Eye,
   EyeOff,
+  Lightbulb,
 } from 'lucide-react';
 import FutuChart from './FutuChart';
 import { INSTRUMENTS, analyzeVisibleBars, roundToTick } from '../data/marketEngine';
 import { generateFlashDrill, generateDrillResolution } from '../data/drillEngine';
+
+const DRILL_OVERLAY_OPTIONS = [
+  { key: 'ema9', label: '9 EMA', color: '#22D3EE' },
+  { key: 'ema21', label: '21 EMA', color: '#FB923C' },
+  { key: 'ema20', label: '20 EMA', color: '#F59E0B' },
+  { key: 'vwap', label: 'VWAP', color: '#38BDF8' },
+  { key: 'fvg', label: 'FVG 方塊', color: '#10B981' },
+  { key: 'liquidity', label: 'BSL/SSL', color: '#F59E0B' },
+  { key: 'volume', label: '成交量', color: '#94A3B8' },
+];
 
 export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
   const instrument = INSTRUMENTS[0]; // MES $5/pt
   const [drill, setDrill] = useState(() => generateFlashDrill());
   const [visibleCount, setVisibleCount] = useState(14); // Start with 14 bars, then reveal bar-by-bar!
   const [phase, setPhase] = useState('forming'); // 'forming' | 'decide' | 'resolving' | 'result'
-  const [showHelper, setShowHelper] = useState(true);
+  const [showHint, setShowHint] = useState(false);
+
+  const [drillOverlays, setDrillOverlays] = useState({
+    ema9: true,
+    ema21: true,
+    ema20: false,
+    vwap: true,
+    fvg: true,
+    liquidity: true,
+    volume: true,
+  });
 
   const [userAction, setUserAction] = useState(null); // 'long' | 'short' | 'wait'
   const [userPosition, setUserPosition] = useState(null);
@@ -226,7 +246,24 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
     setUserPosition(null);
     setResolution(null);
     setResultSummary(null);
+    setShowHint(false);
     setResetSignal((n) => n + 1);
+  };
+
+  const toggleOverlay = (key) => {
+    setDrillOverlays((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const clearAllOverlays = () => {
+    setDrillOverlays({
+      ema9: false,
+      ema21: false,
+      ema20: false,
+      vwap: false,
+      fvg: false,
+      liquidity: false,
+      volume: true,
+    });
   };
 
   const visibleBars = useMemo(() => fullBars.slice(0, visibleCount), [fullBars, visibleCount]);
@@ -234,16 +271,18 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
 
   const overlays = useMemo(
     () => ({
-      ema20: showHelper,
-      vwap: false,
+      ema9: drillOverlays.ema9,
+      ema20: drillOverlays.ema20,
+      ema21: drillOverlays.ema21,
+      vwap: drillOverlays.vwap,
       keyLevels: false,
-      fvg: showHelper,
-      liquidity: showHelper,
+      fvg: drillOverlays.fvg,
+      liquidity: drillOverlays.liquidity,
       barCount: false,
-      volume: true,
+      volume: drillOverlays.volume,
       markers: true,
     }),
-    [showHelper]
+    [drillOverlays]
   );
 
   // When result is revealed, show the ideal answer zone SL/TP or entry line clearly
@@ -310,6 +349,16 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
           </div>
 
           <div className="inline-actions">
+            {(phase === 'forming' || phase === 'decide') && (
+              <button
+                type="button"
+                id="drill-btn-hint"
+                className={`btn-hint-pill ${showHint ? 'active' : ''}`}
+                onClick={() => setShowHint((v) => !v)}
+              >
+                <Lightbulb size={13} /> {showHint ? '收起提示' : '睇提示'}
+              </button>
+            )}
             {phase === 'forming' && (
               <button
                 type="button"
@@ -322,16 +371,42 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
                 <FastForward size={13} /> 跳至關鍵點
               </button>
             )}
-            <button
-              type="button"
-              className="btn-ghost-border"
-              onClick={() => setShowHelper((v) => !v)}
-            >
-              {showHelper ? <Eye size={13} /> : <EyeOff size={13} />}
-              {showHelper ? '輔助線：開' : '純裸 K'}
-            </button>
           </div>
         </div>
+
+        {/* Multi-Select Checkable Indicator Strip (VWAP, 9/21/20 EMA, FVG, BSL/SSL, Volume) */}
+        <div className="drill-indicator-bar">
+          <div className="drill-check-group">
+            {DRILL_OVERLAY_OPTIONS.map((opt) => {
+              const checked = !!drillOverlays[opt.key];
+              return (
+                <label
+                  key={opt.key}
+                  className={`drill-check-pill ${checked ? 'is-checked' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleOverlay(opt.key)}
+                  />
+                  <span className="check-dot" style={{ background: opt.color }} />
+                  <span>{opt.label}</span>
+                </label>
+              );
+            })}
+          </div>
+          <button type="button" className="btn-bare-naked" onClick={clearAllOverlays} title="一鍵關閉全部輔助線">
+            <EyeOff size={12} /> 純裸 K
+          </button>
+        </div>
+
+        {/* Subtle Non-Spoiler Observational Hint Strip */}
+        {showHint && (phase === 'forming' || phase === 'decide') && (
+          <div className="drill-hint-banner">
+            <Lightbulb size={14} className="c-orange" style={{ flexShrink: 0 }} />
+            <span><strong>觀察提示：</strong>{drill.pattern.subtleHint}</span>
+          </div>
+        )}
 
         {/* Inline Plain-Language Chart Legend (BSL / SSL / Auto FVG Box) */}
         <div className="drill-legend-strip">

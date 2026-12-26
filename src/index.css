@@ -2197,3 +2197,101 @@ html, body {
     text-align: center;
   }
 }
+
+/* ==================== v2.4 FLASH DRILL CHECKABLE INDICATORS & NON-SPOILER HINT ==================== */
+.hud-ema9 { color: #22D3EE; }
+.hud-ema21 { color: #FB923C; }
+
+.drill-indicator-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 7px 14px;
+  background: rgba(13, 18, 28, 0.92);
+  border-bottom: 1px solid var(--border);
+}
+.drill-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.drill-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: var(--bg-root);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.12s ease;
+}
+.drill-check-pill input {
+  width: 12px;
+  height: 12px;
+  accent-color: var(--orange);
+  cursor: pointer;
+}
+.drill-check-pill.is-checked {
+  color: var(--text-1);
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+}
+.check-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  flex-shrink: 0;
+}
+.btn-bare-naked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  color: var(--text-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.btn-bare-naked:hover { color: var(--text-1); border-color: var(--border-strong); }
+
+.btn-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(245, 158, 11, 0.12);
+  color: #FBBF24;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: all 0.14s ease;
+}
+.btn-hint-pill:hover,
+.btn-hint-pill.active {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(245, 158, 11, 0.72);
+}
+
+.drill-hint-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.12) 0%, rgba(13, 18, 28, 0.96) 55%);
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+  font-size: 12.5px;
+  color: var(--text-1);
+  line-height: 1.5;
+}
+.drill-hint-banner strong { color: #FBBF24; }

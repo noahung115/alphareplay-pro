@@ -67,6 +67,7 @@ const DRILL_PATTERNS = [
       { bars: 4, drift: -0.38, vol: 0.68 }, // Pullback 2 near 20 EMA
       { bars: 2, drift: 0.85, vol: 0.95 },  // H2 Signal bar!
     ],
+    subtleHint: '留意均線（9/21 EMA）斜率方向，數下價格回踩均線係第幾次測試？',
     answerHint: '順勢回調 20 EMA 完成雙底牛旗（H2）並收出強陽線，高勝率順勢做多點！',
     wrongHint: '這波屬於明確多頭趨勢（Always-In Long），逆勢摸頂或錯過 20 EMA 二次回調都會大幅降低期望值。',
     waitHint: '大方向已明確轉多且完成標準兩段回調至 20 EMA，過度猶豫會錯過最佳 1:2R 順勢上車位。',
@@ -85,6 +86,7 @@ const DRILL_PATTERNS = [
       { bars: 5, drift: -0.45, vol: 0.72 }, // Retrace right into FVG / Discount
       { bars: 2, drift: 0.62, vol: 0.85 },  // Rejection out of FVG!
     ],
+    subtleHint: '睇下剛才係咪有插針掃穿前低（SSL）？之後實體動能有冇留低半透明 FVG 缺口？',
     answerHint: '先掃前低止損（SSL）再爆出大陽線位移（MSS），價格回踩 FVG 折價區止跌，正是機構標準做多訊號！',
     wrongHint: '下方流動性已經掃完並出現強勢結構反轉（MSS），此時順著舊跌勢追空等於幫機構接盤。',
     waitHint: '掃低 → 位移 → 回踩 FVG 三重共振已齊備，這正是黃金窗口最值得出手的 A+ 機會。',
@@ -103,6 +105,7 @@ const DRILL_PATTERNS = [
       { bars: 5, drift: 0.44, vol: 0.72 },  // Retrace into Bearish FVG
       { bars: 2, drift: -0.68, vol: 0.88 }, // Rejection down!
     ],
+    subtleHint: '留意前高（BSL）上方有冇出現假突破回收？觀察價格對新 FVG 同 VWAP 嘅反應。',
     answerHint: '紐約 10:00 窗口先上掃早盤高點（BSL），隨即強陰線跌破結構（MSS）並回測看空 FVG，極佳順勢做空位！',
     wrongHint: '早盤高點已被假突破掃完並出現強烈賣壓位移，此時硬做多會直接撞上機構派發區。',
     waitHint: '標準黃金窗口 BSL Sweep + FVG 回踩結構已成型，錯過會可惜這段高盈虧比空單。',
@@ -122,6 +125,7 @@ const DRILL_PATTERNS = [
       { bars: 4, drift: 0.36, vol: 0.68 },  // Bounce 2 to 20 EMA
       { bars: 2, drift: -0.82, vol: 0.92 }, // L2 Bear signal bar!
     ],
+    subtleHint: '先睇 9/21 EMA 排列同 VWAP 位置——今次反彈靠近均線時，買盤實體係強定弱？',
     answerHint: '空頭主導下跌後兩段式反彈受阻 20 EMA（L2 熊旗），收出強陰線訊號 K 線，標準順勢做空！',
     wrongHint: '全場處於 Always-In Short 空頭趨勢，逆勢抄底接飛刀是新手爆倉第一名。',
     waitHint: '已經在 20 EMA 出現清晰的二次反彈受阻陰線，這就是高確定性的順勢空點。',
@@ -140,6 +144,7 @@ const DRILL_PATTERNS = [
       { bars: 5, drift: -0.22, vol: 0.78 },
       { bars: 5, drift: 0.12, vol: 0.72 },
     ],
+    subtleHint: '觀察最近 10 根 K 線嘅影線重疊程度同均線斜率——而家有冇清晰嘅單邊優勢？',
     answerHint: '滿分紀律！這種上下影線交錯、圍繞 20 EMA 來回拉鋸的「鐵絲網震盪」80% 突破都會失敗，空倉觀望就是最賺錢的操作！',
     wrongHint: '中伏了！這是典型的窄幅震盪（Barbwire），沒有明確方向與位移，無論做多還是做空都會被雙向掃止損＋磨損手續費。',
     waitHint: '滿分！在無優勢的震盪盤管住雙手，正是職業交易員與散戶的最大分水嶺。',
@@ -161,6 +166,7 @@ const DRILL_PATTERNS = [
       { bars: 3, drift: 0.28, vol: 0.68 },  // Lower High test
       { bars: 2, drift: -0.78, vol: 0.92 }, // LH MTR trigger!
     ],
+    subtleHint: '數一數剛才總共推高咗幾次？最新一次回測高點時，動能係增強定明顯收窄？',
     answerHint: '三推楔形動能遞減並跌破趨勢線後，回測形成 Lower High MTR 強陰線，以小止損博取 2.5R 波段反轉！',
     wrongHint: '上漲動能經歷三推竭盡並已跌破趨勢線，在 Lower High 位置繼續追多勝率極低。',
     waitHint: '三推竭盡＋破線＋二次回測失敗（MTR）已經完整確認，這是高盈虧比的反轉時機。',

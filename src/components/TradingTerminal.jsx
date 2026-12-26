@@ -79,7 +79,9 @@ export default function TradingTerminal({
   }, []);
 
   const [overlays, setOverlays] = useState({
+    ema9: false,
     ema20: true,
+    ema21: false,
     vwap: true,
     keyLevels: false,
     fvg: true,
@@ -876,6 +878,8 @@ export default function TradingTerminal({
       <div className="indicator-strip">
         <div className="ind-chips">
           {[
+            ['ema9', '9 EMA'],
+            ['ema21', '21 EMA'],
             ['ema20', '20 EMA'],
             ['vwap', 'RTH VWAP'],
             ['keyLevels', '關鍵價位'],
