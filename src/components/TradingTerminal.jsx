@@ -87,6 +87,8 @@ export default function TradingTerminal({
     fvg: true,
     liquidity: true,
     barCount: false,
+    paSignals: false,
+    paStructure: false,
     volume: true,
     markers: true,
   });
@@ -122,12 +124,16 @@ export default function TradingTerminal({
     () =>
       blindMode
         ? {
+            ema9: false,
             ema20: false,
+            ema21: false,
             vwap: false,
             keyLevels: false,
             fvg: false,
             liquidity: false,
             barCount: false,
+            paSignals: false,
+            paStructure: false,
             volume: true,
             markers: true,
           }
@@ -886,6 +892,8 @@ export default function TradingTerminal({
             ['liquidity', 'BSL/SSL & MSS'],
             ['fvg', 'FVG 區塊'],
             ['barCount', 'H1/H2/L1/L2'],
+            ['paSignals', 'PA 訊號K'],
+            ['paStructure', 'PA 結構/趨勢線'],
             ['volume', '成交量'],
           ].map(([k, label]) => (
             <button

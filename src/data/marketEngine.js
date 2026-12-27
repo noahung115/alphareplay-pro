@@ -999,6 +999,71 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
     }
   }
 
+  // Price Action Signal Bars (Pin Bar, Engulfing, Breakout Inside Bar)
+  const paSignals = [];
+  for (let i = 2; i < n; i++) {
+    const b = bars[i];
+    const p = bars[i - 1];
+    const atr = atr14[i] || 1;
+    const range = Math.max(0.0001, b.high - b.low);
+    const body = Math.abs(b.close - b.open);
+    const bodyRatio = body / range;
+    const upWick = b.high - Math.max(b.open, b.close);
+    const dnWick = Math.min(b.open, b.close) - b.low;
+    const isBull = b.close > b.open;
+    const prevBull = p.close > p.open;
+    const prevRange = Math.max(0.0001, p.high - p.low);
+
+    if (range >= atr * 0.55 && dnWick / range >= 0.55 && bodyRatio <= 0.36 && (b.close - b.low) / range >= 0.55) {
+      paSignals.push({ idx: i, time: b.time, kind: 'pin_bull', label: 'Pin↑', dir: 'long' });
+    } else if (range >= atr * 0.55 && upWick / range >= 0.55 && bodyRatio <= 0.36 && (b.high - b.close) / range >= 0.55) {
+      paSignals.push({ idx: i, time: b.time, kind: 'pin_bear', label: 'Pin↓', dir: 'short' });
+    } else if (
+      isBull && !prevBull && bodyRatio >= 0.56 && range >= atr * 0.72 &&
+      b.close > p.open && b.open <= p.close + atr * 0.15
+    ) {
+      paSignals.push({ idx: i, time: b.time, kind: 'engulf_bull', label: '吞沒↑', dir: 'long' });
+    } else if (
+      !isBull && prevBull && bodyRatio >= 0.56 && range >= atr * 0.72 &&
+      b.close < p.open && b.open >= p.close - atr * 0.15
+    ) {
+      paSignals.push({ idx: i, time: b.time, kind: 'engulf_bear', label: '吞沒↓', dir: 'short' });
+    } else if (b.high <= p.high && b.low >= p.low && prevRange >= atr * 1.05) {
+      paSignals.push({ idx: i, time: b.time, kind: 'ib', label: 'IB', dir: 'neutral' });
+    }
+  }
+
+  // Price Action Swing Structure (HH / LH / HL / LL) & Auto Trendlines
+  const highSwings = swings.filter((s) => s.type === 'BSL');
+  const lowSwings = swings.filter((s) => s.type === 'SSL');
+  const structurePoints = [];
+  for (let i = 1; i < highSwings.length; i++) {
+    const cur = highSwings[i];
+    const prev = highSwings[i - 1];
+    structurePoints.push({
+      idx: cur.idx,
+      time: cur.time,
+      price: cur.price,
+      pos: 'high',
+      label: cur.price >= prev.price ? 'HH' : 'LH',
+    });
+  }
+  for (let i = 1; i < lowSwings.length; i++) {
+    const cur = lowSwings[i];
+    const prev = lowSwings[i - 1];
+    structurePoints.push({
+      idx: cur.idx,
+      time: cur.time,
+      price: cur.price,
+      pos: 'low',
+      label: cur.price >= prev.price ? 'HL' : 'LL',
+    });
+  }
+  structurePoints.sort((a, b) => a.idx - b.idx);
+
+  const highLine = highSwings.length >= 2 ? [highSwings[highSwings.length - 2], highSwings[highSwings.length - 1]] : null;
+  const lowLine = lowSwings.length >= 2 ? [lowSwings[lowSwings.length - 2], lowSwings[lowSwings.length - 1]] : null;
+
   return {
     ema9,
     ema20,
@@ -1015,6 +1080,12 @@ export function analyzeVisibleBars(bars, anchorIdx = 0) {
     mssEvents,
     recentMSS: mssEvents.filter((m) => m.idx >= n - 8),
     counts,
+    paSignals: paSignals.slice(-14),
+    paStructure: {
+      points: structurePoints.slice(-10),
+      highLine,
+      lowLine,
+    },
     alwaysIn,
     alwaysInText,
   };

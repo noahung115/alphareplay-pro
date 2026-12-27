@@ -24,6 +24,9 @@ const DRILL_OVERLAY_OPTIONS = [
   { key: 'vwap', label: 'VWAP', color: '#38BDF8' },
   { key: 'fvg', label: 'FVG 方塊', color: '#10B981' },
   { key: 'liquidity', label: 'BSL/SSL', color: '#F59E0B' },
+  { key: 'barCount', label: 'H1/H2/L1/L2', color: '#34D399' },
+  { key: 'paSignals', label: 'PA 訊號K', color: '#FB7185' },
+  { key: 'paStructure', label: 'PA 結構/趨勢線', color: '#FBBF24' },
   { key: 'volume', label: '成交量', color: '#94A3B8' },
 ];
 
@@ -41,6 +44,9 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
     vwap: true,
     fvg: true,
     liquidity: true,
+    barCount: false,
+    paSignals: true,
+    paStructure: true,
     volume: true,
   });
 
@@ -262,6 +268,9 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
       vwap: false,
       fvg: false,
       liquidity: false,
+      barCount: false,
+      paSignals: false,
+      paStructure: false,
       volume: true,
     });
   };
@@ -278,7 +287,9 @@ export default function FlashDrillView({ settings, onRecordTrade, onToast }) {
       keyLevels: false,
       fvg: drillOverlays.fvg,
       liquidity: drillOverlays.liquidity,
-      barCount: false,
+      barCount: drillOverlays.barCount,
+      paSignals: drillOverlays.paSignals,
+      paStructure: drillOverlays.paStructure,
       volume: drillOverlays.volume,
       markers: true,
     }),

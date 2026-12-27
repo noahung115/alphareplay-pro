@@ -80,6 +80,8 @@ class InstitutionalZonesPrimitive {
                 showFvg,
                 swings,
                 showLiquidity,
+                paStructure,
+                showPaStructure,
                 position,
                 entryTime,
                 pointValue,
@@ -89,6 +91,53 @@ class InstitutionalZonesPrimitive {
               } = this._data;
 
               ctx.save();
+
+              // 0. Price Action Auto Swing Trendlines + HH / LH / HL / LL Structure Labels
+              if (showPaStructure && paStructure) {
+                const drawTrendRay = (pair, strokeStyle) => {
+                  if (!pair || pair.length < 2) return;
+                  const [a, b] = pair;
+                  const x1 = ts.timeToCoordinate(a.time);
+                  const y1 = s.priceToCoordinate(a.price);
+                  const x2 = ts.timeToCoordinate(b.time);
+                  const y2 = s.priceToCoordinate(b.price);
+                  if (x1 == null || y1 == null || x2 == null || y2 == null || Math.abs(x2 - x1) < 6) return;
+                  const slope = (y2 - y1) / (x2 - x1);
+                  const xEnd = Math.min(width - 4, x2 + 120);
+                  const yEnd = y2 + slope * (xEnd - x2);
+                  ctx.strokeStyle = strokeStyle;
+                  ctx.lineWidth = 1.4;
+                  ctx.setLineDash([5, 4]);
+                  ctx.beginPath();
+                  ctx.moveTo(x1, y1);
+                  ctx.lineTo(xEnd, yEnd);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                };
+                drawTrendRay(paStructure.highLine, 'rgba(251, 146, 60, 0.72)');
+                drawTrendRay(paStructure.lowLine, 'rgba(52, 211, 153, 0.72)');
+
+                if (paStructure.points?.length) {
+                  ctx.font = '700 9.5px "JetBrains Mono", monospace';
+                  for (const pt of paStructure.points) {
+                    const x = ts.timeToCoordinate(pt.time);
+                    const y = s.priceToCoordinate(pt.price);
+                    if (x == null || y == null) continue;
+                    const isBullTag = pt.label === 'HH' || pt.label === 'HL';
+                    const boxW = 22;
+                    const boxH = 14;
+                    const bx = x - boxW / 2;
+                    const by = pt.pos === 'high' ? y - 19 : y + 5;
+                    ctx.fillStyle = isBullTag ? 'rgba(16, 185, 129, 0.22)' : 'rgba(244, 63, 94, 0.22)';
+                    ctx.fillRect(bx, by, boxW, boxH);
+                    ctx.strokeStyle = isBullTag ? 'rgba(16, 185, 129, 0.65)' : 'rgba(244, 63, 94, 0.65)';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(bx, by, boxW, boxH);
+                    ctx.fillStyle = isBullTag ? '#6EE7B7' : '#FDA4AF';
+                    ctx.fillText(pt.label, bx + 4, by + 10.5);
+                  }
+                }
+              }
 
               // 1. Subtle short rays for closest active BSL & SSL (max 1 each, starting from swing bar)
               if (showLiquidity && swings?.length) {
@@ -668,6 +717,8 @@ export default function FutuChart({
       showFvg: !!overlays.fvg,
       swings: analysis?.activeSwings || [],
       showLiquidity: !!overlays.liquidity,
+      paStructure: analysis?.paStructure || null,
+      showPaStructure: !!overlays.paStructure,
       position,
       entryTime: entryBarTime,
       pointValue: instrument.pointValue || 5,
@@ -677,7 +728,7 @@ export default function FutuChart({
       upColor,
       downColor,
     });
-  }, [analysis, bars, overlays.fvg, overlays.liquidity, position, drawings, draft, instrument.decimals, instrument.pointValue, upColor, downColor]);
+  }, [analysis, bars, overlays.fvg, overlays.liquidity, overlays.paStructure, position, drawings, draft, instrument.decimals, instrument.pointValue, upColor, downColor]);
 
   // Sync candles, volume, indicators, markers, and price lines
   useEffect(() => {
@@ -754,6 +805,17 @@ export default function FutuChart({
           color: c.label.endsWith('2') ? (c.dir === 'long' ? '#10B981' : '#F43F5E') : '#94A3B8',
           shape: 'circle',
           text: c.label,
+        });
+      }
+    }
+    if (overlays.paSignals && analysis?.paSignals) {
+      for (const sig of analysis.paSignals) {
+        markers.push({
+          time: sig.time,
+          position: sig.dir === 'short' ? 'aboveBar' : 'belowBar',
+          color: sig.dir === 'long' ? '#34D399' : sig.dir === 'short' ? '#FB7185' : '#94A3B8',
+          shape: sig.dir === 'long' ? 'arrowUp' : sig.dir === 'short' ? 'arrowDown' : 'square',
+          text: sig.label,
         });
       }
     }
